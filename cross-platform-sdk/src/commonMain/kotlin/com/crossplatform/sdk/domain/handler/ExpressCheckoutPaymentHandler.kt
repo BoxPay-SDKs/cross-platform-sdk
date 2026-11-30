@@ -17,7 +17,15 @@ internal interface ExpressCheckoutPaymentHandler {
 internal data class ExpressCheckoutPaymentRequest(
     val amount: Double,
     val currencyCode: String,
-    val countryCode: String
+    val countryCode: String,
+    val lineItems: List<ExpressCheckoutLineItem> = emptyList(),
+    val totalLabel: String = "Total"
+)
+
+internal data class ExpressCheckoutLineItem(
+    val label: String,
+    val amount: Double,
+    val isSubtotal: Boolean = false
 )
 
 internal sealed class ExpressCheckoutPaymentResult {

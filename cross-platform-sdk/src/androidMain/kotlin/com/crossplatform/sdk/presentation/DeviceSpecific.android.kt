@@ -63,6 +63,7 @@ import com.google.android.gms.wallet.PaymentsClient
 import com.google.android.gms.wallet.Wallet
 import com.google.android.gms.wallet.WalletConstants
 import com.google.android.gms.wallet.contract.TaskResultContracts
+import com.google.pay.button.ButtonTheme
 import com.google.pay.button.ButtonType
 import com.nimbusds.jose.*
 import com.nimbusds.jose.JWEHeader
@@ -494,6 +495,8 @@ private fun buildGooglePayConfigJson(config: GooglePayExpressCheckoutConfig): St
     }.toString()
 }
 
+private fun formatGooglePayPrice(amount: Double): String = java.math.BigDecimal(amount.toString()).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
+
 private fun buildGooglePayRequestJson(request: ExpressCheckoutPaymentRequest, config: GooglePayExpressCheckoutConfig): String {
     val tokenizationSpecification = JSONObject()
         .put("type", "PAYMENT_GATEWAY")
@@ -517,10 +520,25 @@ private fun buildGooglePayRequestJson(request: ExpressCheckoutPaymentRequest, co
     )
 
     val transactionInfo = JSONObject()
-        .put("totalPrice", request.amount.toString())
+        .put("totalPrice", formatGooglePayPrice(request.amount))
         .put("totalPriceStatus", "FINAL")
         .put("currencyCode", request.currencyCode)
         .put("countryCode", request.countryCode)
+
+    if (request.lineItems.isNotEmpty()) {
+                val displayItems = JSONArray()
+                request.lineItems.forEach { item ->
+                        displayItems.put(
+                                JSONObject()
+                                            .put("label", item.label)
+                                .put("type", "LINE_ITEM")
+                                .put("price", formatGooglePayPrice(item.amount))
+                                .put("status", "FINAL")
+                       )
+                   }
+                transactionInfo.put("displayItems", displayItems)
+                transactionInfo.put("totalPriceLabel", request.totalLabel)
+            }
 
     val merchantInfo = JSONObject()
         .put("merchantName", config.merchantName)
@@ -608,7 +626,8 @@ internal actual fun GooglePayButton(
         allowedPaymentMethods = allowedPaymentMethodsJson,
         radius = 8.dp,
         modifier = modifier.height(50.dp),
-        type = ButtonType.Plain
+        type = ButtonType.Plain,
+        theme = ButtonTheme.Light
     )
 }
 

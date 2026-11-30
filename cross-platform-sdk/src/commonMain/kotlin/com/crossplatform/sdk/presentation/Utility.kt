@@ -340,8 +340,14 @@ internal fun buildAddressString(): String {
         "$address1, $city, $state, $postalCode"
 }
 
+internal fun surchargeApplicableOn(method: String): Set<String> {
+    val m = method.lowercase().trim()
+    return if (m == "googlepay") setOf("googlepay", "wallet") else setOf(m)
+}
+
 internal fun isPresentInSurchargeModel(surchargeModel: List<SurchargeModel>, selectedMethod : String) : Boolean {
-    return surchargeModel.any { it.applicableOn.equals(selectedMethod, ignoreCase = true) }
+    val methods = surchargeApplicableOn(selectedMethod)
+    return surchargeModel.any { it.applicableOn.lowercase().trim() in methods }
 }
 
 internal fun formatPercent(percent : Double) : String {
