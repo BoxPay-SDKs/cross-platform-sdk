@@ -74,7 +74,10 @@ actual fun rememberOtpAutoReader(
                             CommonStatusCodes.SUCCESS -> {
                                 val consentIntent =
                                     extras.getParcelable<Intent>(SmsRetriever.EXTRA_CONSENT_INTENT)
-                                consentIntent?.let { runCatching { consentLauncher.launch(it) } }
+                                consentIntent?.let {
+                                    runCatching { consentLauncher.launch(it) }
+                                        .onFailure { e -> Log.w("OtpAutoReader", "consent launch failed", e) }
+                                }
                             }
                             CommonStatusCodes.TIMEOUT -> { /* 5-min window elapsed, nothing matched */ }
                         }

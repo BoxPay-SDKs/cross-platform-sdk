@@ -53,4 +53,20 @@ class OtpAutoReaderTest {
     @Test
     fun empty_message_returns_null() =
         assertNull(extractOtpDigits("", 6))
+
+    @Test
+    fun longer_otp_wins_over_shorter_amount_within_range() =
+        assertEquals("12345", extractOtpDigits("Rs 1500 debited. OTP 12345", 6, minLength = 4))
+
+    @Test
+    fun zero_min_length_never_returns_empty_code() =
+        assertNull(extractOtpDigits("no digits here", 6, minLength = 0))
+
+    @Test
+    fun non_positive_expected_length_returns_null() =
+        assertNull(extractOtpDigits("123456", 0))
+
+    @Test
+    fun min_length_above_expected_is_treated_as_exact_only() =
+        assertEquals("123456", extractOtpDigits("OTP 123456", 6, minLength = 8))
 }

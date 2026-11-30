@@ -50,8 +50,12 @@ internal fun extractOtpDigits(
     expectedLength: Int,
     minLength: Int = expectedLength
 ): String? {
-    val exact = Regex("""\b\d{$expectedLength}\b""").find(message)?.value
-    if (exact != null) return exact
-    if (minLength >= expectedLength) return null
-    return Regex("""\b\d{$minLength,$expectedLength}\b""").find(message)?.value
+    if (expectedLength < 1) return null
+    val lowest = minLength.coerceIn(1, expectedLength)
+    // Try the longest allowed length first so a longer OTP wins over a shorter
+    // unrelated number (e.g. a 4-digit amount) when both are in the message.
+    for (length in expectedLength downTo lowest) {
+        Regex("""\b\d{$length}\b""").find(message)?.value?.let { return it }
+    }
+    return null
 }
