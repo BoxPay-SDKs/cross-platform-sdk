@@ -31,7 +31,7 @@ class UpiTimerViewModelTest {
     }
 
     @Test
-    fun `starts at TIMER_TOTAL (300 seconds)`() {
+    fun `starts at TIMER_TOTAL 300 seconds`() {
         val viewModel = UpiTimerViewModel()
 
         assertEquals(300, viewModel.timeRemaining.value)
@@ -74,7 +74,7 @@ class UpiTimerViewModelTest {
     }
 
     @Test
-    fun `counts all the way down to zero and stops there, never going negative`() = runTest(dispatcher) {
+    fun `counts all the way down to zero and stops there never going negative`() = runTest(dispatcher) {
         val viewModel = UpiTimerViewModel()
 
         advanceTimeBy(301_000) // more than the full 300s

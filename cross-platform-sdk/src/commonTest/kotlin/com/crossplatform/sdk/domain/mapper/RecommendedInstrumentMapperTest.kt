@@ -52,7 +52,7 @@ class RecommendedInstrumentMapperTest {
     }
 
     @Test
-    fun `missing logoUrl falls back to the triple-slash placeholder, not empty string`() {
+    fun `missing logoUrl falls back to the triple-slash placeholder not empty string`() {
         // This mirrors the mapper's actual `?: "///"` default exactly —
         // worth calling out explicitly since it's a slightly unusual
         // default that a future refactor might accidentally "fix" to "".

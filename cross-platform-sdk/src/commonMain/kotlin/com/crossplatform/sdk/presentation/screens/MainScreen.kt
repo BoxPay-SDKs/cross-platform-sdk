@@ -30,7 +30,6 @@ import com.crossplatform.sdk.data.model.AnalyticsEvents
 import com.crossplatform.sdk.domain.handler.AffirmCheckoutItem
 import com.crossplatform.sdk.domain.handler.AffirmExpressCheckoutConfig
 import com.crossplatform.sdk.domain.handler.ApplePayExpressCheckoutConfig
-import com.crossplatform.sdk.domain.handler.ExpressCheckoutLineItem
 import com.crossplatform.sdk.domain.handler.ExpressCheckoutPaymentRequest
 import com.crossplatform.sdk.domain.handler.ExpressCheckoutPaymentResult
 import com.crossplatform.sdk.domain.handler.GooglePayExpressCheckoutConfig
@@ -53,6 +52,7 @@ import com.crossplatform.sdk.presentation.components.ShowLoadingComponent
 import com.crossplatform.sdk.presentation.components.ShowUpdateAmountBottomSheet
 import com.crossplatform.sdk.presentation.components.UPIComponent
 import com.crossplatform.sdk.presentation.getAffirmAddress
+import com.crossplatform.sdk.presentation.buildGooglePayLineItems
 import com.crossplatform.sdk.presentation.isPresentInSurchargeModel
 import com.crossplatform.sdk.presentation.launchUpiIntent
 import com.crossplatform.sdk.presentation.rememberExpressCheckoutPaymentHandler
@@ -1120,21 +1120,11 @@ internal fun MainScreen(
                     }
                     "googlepay" -> {
                         viewModel.isBoxPayAnimationLoading.value = true
-                        val appliedSurcharges = surchargeDetails.value.filter { item ->
-                            println("=====surcharg item $item")
-                            (item.applicableOn.lowercase().trim() == "googlepay" || item.applicableOn.lowercase().trim() == "wallet") && item.network.isBlank()
-                        }
-                        val amountBeforeGooglePay = it - appliedSurcharges.sumOf { s -> s.amount }
-                        val lineItems = if (appliedSurcharges.isEmpty()) emptyList() else
-                            listOf(
-                                ExpressCheckoutLineItem(
-                                    label = subTotalLabel,
-                                    amount = it - appliedSurcharges.sumOf { s -> s.amount },
-                                    isSubtotal = true
-                                )
-                            ) + appliedSurcharges.map { s ->
-                                ExpressCheckoutLineItem(label = s.title, amount = s.amount)
-                            }
+                        val lineItems = buildGooglePayLineItems(
+                            surcharges = surchargeDetails.value,
+                            totalAmount = it,
+                            subTotalLabel = subTotalLabel
+                        )
 
                         expressCheckoutPaymentRequest = ExpressCheckoutPaymentRequest(
                             amount = it,
@@ -1149,7 +1139,7 @@ internal fun MainScreen(
                             onResult = {result ->
                                 when(result) {
                                     is ExpressCheckoutPaymentResult.Cancelled , is ExpressCheckoutPaymentResult.Failure -> {
-                                        CheckoutDetailsHandler.setAmount(amountBeforeGooglePay)
+                                        CheckoutDetailsHandler.setAmount(amountBeforeSurcharge.value)
                                         selectedMethod.value = ""
                                         viewModel.isBoxPayAnimationLoading.value = false
                                         CheckoutDetailsHandler.setErrorMessage(errorMessage.value)

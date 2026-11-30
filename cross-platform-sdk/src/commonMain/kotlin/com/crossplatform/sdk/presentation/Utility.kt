@@ -8,6 +8,7 @@ import com.crossplatform.sdk.data.model.DeliveryAddress
 import com.crossplatform.sdk.data.model.requestBody.CustomFieldsRequest
 import com.crossplatform.sdk.data.model.requestBody.ShopperRequest
 import com.crossplatform.sdk.domain.handler.AffirmAddress
+import com.crossplatform.sdk.domain.handler.ExpressCheckoutLineItem
 import com.crossplatform.sdk.domain.model.CountryDetailsModel
 import com.crossplatform.sdk.domain.model.SurchargeModel
 import com.crossplatform.sdk.domain.model.TransactionStatusEnum
@@ -343,6 +344,21 @@ internal fun buildAddressString(): String {
 internal fun surchargeApplicableOn(method: String): Set<String> {
     val m = method.lowercase().trim()
     return if (m == "googlepay") setOf("googlepay", "wallet") else setOf(m)
+}
+
+internal fun buildGooglePayLineItems(
+    surcharges: List<SurchargeModel>,
+    totalAmount: Double,
+    subTotalLabel: String
+): List<ExpressCheckoutLineItem> {
+    val methods = surchargeApplicableOn("googlepay")
+    val applied = surcharges.filter {
+        it.applicableOn.lowercase().trim() in methods && it.network.isBlank()
+    }
+    if (applied.isEmpty()) return emptyList()
+    val subTotal = totalAmount - applied.sumOf { it.amount }
+    return listOf(ExpressCheckoutLineItem(label = subTotalLabel, amount = subTotal, isSubtotal = true)) +
+        applied.map { ExpressCheckoutLineItem(label = it.title, amount = it.amount) }
 }
 
 internal fun isPresentInSurchargeModel(surchargeModel: List<SurchargeModel>, selectedMethod : String) : Boolean {

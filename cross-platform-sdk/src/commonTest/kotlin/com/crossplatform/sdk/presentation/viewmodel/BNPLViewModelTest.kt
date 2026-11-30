@@ -46,7 +46,7 @@ class BNPLViewModelTest {
     private fun provider(title: String) = PaymentMethod(id = title, type = "BuyNowPayLater", brand = "BuyNowPayLater", title = title)
 
     @Test
-    fun `on init, the provider list is filtered to buynowpaylater methods and sorted`() = runTest {
+    fun `on init the provider list is filtered to buynowpaylater methods and sorted`() = runTest {
         repo.getPaymentMethodsResult = ApiResponse.Success(listOf(provider("Simpl"), provider("LazyPay")), responseCode = 200)
 
         val viewModel = BNPLViewModel(repo, fetchStatusRepo, analyticsRepo)
@@ -58,7 +58,7 @@ class BNPLViewModelTest {
     }
 
     @Test
-    fun `on init, an error is surfaced as UiState_Error`() = runTest {
+    fun `on init an error is surfaced as UiState_Error`() = runTest {
         repo.getPaymentMethodsResult = ApiResponse.Error(message = "could not load BNPL providers")
 
         val viewModel = BNPLViewModel(repo, fetchStatusRepo, analyticsRepo)

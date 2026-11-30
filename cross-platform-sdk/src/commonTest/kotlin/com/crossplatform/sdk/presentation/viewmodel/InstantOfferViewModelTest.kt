@@ -49,7 +49,7 @@ class InstantOfferViewModelTest {
     )
 
     @Test
-    fun `on init, offers load and map into offerState`() = runTest {
+    fun `on init offers load and map into offerState`() = runTest {
         repo.offersResult = ApiResponse.Success(listOf(offer("SAVE10"), offer("WELCOME50")), responseCode = 200)
 
         val viewModel = InstantOfferViewModel(repo, analyticsRepo)
@@ -61,7 +61,7 @@ class InstantOfferViewModelTest {
     }
 
     @Test
-    fun `on init, an error is surfaced as UiState_Error`() = runTest {
+    fun `on init an error is surfaced as UiState_Error`() = runTest {
         repo.offersResult = ApiResponse.Error(message = "could not load offers")
 
         val viewModel = InstantOfferViewModel(repo, analyticsRepo)

@@ -66,7 +66,7 @@ class EMIScreenViewModelTest {
     // ── loadPaymentMethods (init) ────────────────────────────────────────────
 
     @Test
-    fun `on init, a successful response is mapped into uiState and emiBankList`() = runTest {
+    fun `on init a successful response is mapped into uiState and emiBankList`() = runTest {
         otherPaymentMethodRepo.getPaymentMethodsResult = ApiResponse.Success(listOf(emiPaymentMethod()), responseCode = 200)
 
         val viewModel = newViewModel()
@@ -76,7 +76,7 @@ class EMIScreenViewModelTest {
     }
 
     @Test
-    fun `on init, an error response is surfaced as UiState_Error`() = runTest {
+    fun `on init an error response is surfaced as UiState_Error`() = runTest {
         otherPaymentMethodRepo.getPaymentMethodsResult = ApiResponse.Error(message = "no EMI options")
 
         val viewModel = newViewModel()

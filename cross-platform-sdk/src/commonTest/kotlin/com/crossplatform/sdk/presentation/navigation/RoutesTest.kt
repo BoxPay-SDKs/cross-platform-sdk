@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 class RoutesTest {
 
     @Test
-    fun `every route has a distinct, non-blank value`() {
+    fun `every route has a distinct non-blank value`() {
         val routes = listOf(
             Routes.MainScreen, Routes.CardScreen, Routes.EMIScreen, Routes.UpiTimerScreen,
             Routes.AddressScreen, Routes.BNPLScreen, Routes.NetBankingScreen, Routes.WalletScreen,

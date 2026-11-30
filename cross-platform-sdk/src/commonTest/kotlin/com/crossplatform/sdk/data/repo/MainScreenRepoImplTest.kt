@@ -82,7 +82,7 @@ class MainScreenRepoImplTest {
     }
 
     @Test
-    fun `getSessionDetails propagates an error, e_g_ an expired session`() = runTest {
+    fun `getSessionDetails propagates an error e_g_ an expired session`() = runTest {
         val fakeApi = FakeApiService().apply {
             nextSessionDetails = ApiResponse.Error(message = "Session expired")
         }

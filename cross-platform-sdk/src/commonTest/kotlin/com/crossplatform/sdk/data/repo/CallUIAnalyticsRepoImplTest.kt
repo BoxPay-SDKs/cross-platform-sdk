@@ -12,7 +12,7 @@ import kotlin.test.assertIs
 class CallUIAnalyticsRepoImplTest {
 
     @Test
-    fun `forwards event name, screen name and message to the api service unchanged`() = runTest {
+    fun `forwards event name screen name and message to the api service unchanged`() = runTest {
         val fakeApi = FakeApiService().apply {
             nextAnalyticsResponse = ApiResponse.Success(AnalyticsResponse(id = "evt_1"), responseCode = 200)
         }

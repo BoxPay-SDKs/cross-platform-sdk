@@ -24,7 +24,7 @@ class UpiRegexTest {
     }
 
     @Test
-    fun `rejects a VPA missing the @ separator`() {
+    fun `rejects a VPA missing the at separator`() {
         assertFalse(upiRegex.matches("janeokhdfcbank"))
     }
 

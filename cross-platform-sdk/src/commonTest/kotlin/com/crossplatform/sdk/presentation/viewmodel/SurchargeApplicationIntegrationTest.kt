@@ -81,7 +81,7 @@ class SurchargeApplicationIntegrationTest {
     // ── visibility: a quoted surcharge is summed in AND surfaced in the list ──
 
     @Test
-    fun `a failed surcharge fetch clears the surcharge list instead of leaving a stale one, and adds nothing to the amount`() = runTest {
+    fun `a failed surcharge fetch clears the surcharge list instead of leaving a stale one and adds nothing to the amount`() = runTest {
         CheckoutDetailsHandler.setAmount(1000.0)
         CheckoutDetailsHandler.setSurchargeDetails(listOf(surchargeModel(title = "Stale Surcharge", amount = 15.0))) // leftover from a previous, successful fetch
         otherPaymentMethodRepo.getPaymentMethodsResult = ApiResponse.Success(emptyList(), responseCode = 200)
@@ -144,7 +144,7 @@ class SurchargeApplicationIntegrationTest {
     // ── no extra surcharge: apply/remove must not compound the fee ───────────
 
     @Test
-    fun `REGRESSION - applying then removing an offer must return to exactly base plus one surcharge, not a compounded amount`() = runTest {
+    fun `REGRESSION - applying then removing an offer must return to exactly base plus one surcharge not a compounded amount`() = runTest {
         // Reproduces MainScreen.kt's exact call convention for the offer
         // section (see OfferSection's onApply/onRemove callbacks):
         //   onApply:  viewModel.applyOffer(code, amount.value + discountAmount.value)

@@ -495,7 +495,7 @@ private fun buildGooglePayConfigJson(config: GooglePayExpressCheckoutConfig): St
     }.toString()
 }
 
-private fun formatGooglePayPrice(amount: Double): String = java.math.BigDecimal(amount.toString()).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
+private fun formatGooglePayPrice(amount: Double): String = java.math.BigDecimal.valueOf(amount).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
 
 private fun buildGooglePayRequestJson(request: ExpressCheckoutPaymentRequest, config: GooglePayExpressCheckoutConfig): String {
     val tokenizationSpecification = JSONObject()
@@ -526,19 +526,19 @@ private fun buildGooglePayRequestJson(request: ExpressCheckoutPaymentRequest, co
         .put("countryCode", request.countryCode)
 
     if (request.lineItems.isNotEmpty()) {
-                val displayItems = JSONArray()
-                request.lineItems.forEach { item ->
-                        displayItems.put(
-                                JSONObject()
-                                            .put("label", item.label)
-                                .put("type", "LINE_ITEM")
-                                .put("price", formatGooglePayPrice(item.amount))
-                                .put("status", "FINAL")
-                       )
-                   }
-                transactionInfo.put("displayItems", displayItems)
-                transactionInfo.put("totalPriceLabel", request.totalLabel)
-            }
+        val displayItems = JSONArray()
+        request.lineItems.forEach { item ->
+            displayItems.put(
+                JSONObject()
+                    .put("label", item.label)
+                    .put("type", if (item.isSubtotal) "SUBTOTAL" else "LINE_ITEM")
+                    .put("price", formatGooglePayPrice(item.amount))
+                    .put("status", "FINAL")
+            )
+        }
+        transactionInfo.put("displayItems", displayItems)
+        transactionInfo.put("totalPriceLabel", request.totalLabel)
+    }
 
     val merchantInfo = JSONObject()
         .put("merchantName", config.merchantName)
