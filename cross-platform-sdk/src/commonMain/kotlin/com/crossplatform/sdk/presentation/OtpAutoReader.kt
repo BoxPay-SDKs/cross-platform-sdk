@@ -33,17 +33,25 @@ interface OtpAutoReaderHandle {
 @Composable
 expect fun rememberOtpAutoReader(
     expectedLength: Int,
+    minLength: Int = expectedLength,
     onOtpReceived: (String) -> Unit
 ): OtpAutoReaderHandle
 
 /**
  * Pulls digits out of a raw SMS/message body. Prefers a run that matches
  * [expectedLength] exactly (to disambiguate from other numbers in the
- * message, e.g. reference IDs); falls back to any 4–8 digit run if no exact
- * match is found.
+ * message, e.g. reference IDs); otherwise falls back to a run whose length is
+ * within [minLength]..[expectedLength] (for OTPs shorter than the maximum).
+ * A shorter run is never returned, so an amount like "1500" can't be
+ * mistaken for a 6-digit OTP and auto-submitted.
  */
-internal fun extractOtpDigits(message: String, expectedLength: Int): String? {
+internal fun extractOtpDigits(
+    message: String,
+    expectedLength: Int,
+    minLength: Int = expectedLength
+): String? {
     val exact = Regex("""\b\d{$expectedLength}\b""").find(message)?.value
     if (exact != null) return exact
-    return Regex("""\b\d{4,8}\b""").find(message)?.value
+    if (minLength >= expectedLength) return null
+    return Regex("""\b\d{$minLength,$expectedLength}\b""").find(message)?.value
 }

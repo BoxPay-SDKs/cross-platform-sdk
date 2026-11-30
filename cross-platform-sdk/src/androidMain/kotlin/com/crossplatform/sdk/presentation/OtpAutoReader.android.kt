@@ -29,11 +29,13 @@ import com.google.android.gms.common.api.Status
 @Composable
 actual fun rememberOtpAutoReader(
     expectedLength: Int,
+    minLength: Int,
     onOtpReceived: (String) -> Unit
 ): OtpAutoReaderHandle {
     val context = LocalContext.current
     val currentOnOtpReceived by rememberUpdatedState(onOtpReceived)
     val currentExpectedLength by rememberUpdatedState(expectedLength)
+    val currentMinLength by rememberUpdatedState(minLength)
 
     // Lets the launcher callback re-arm the listener (assigned by the handle below).
     val rearm = remember { arrayOf<(() -> Unit)?>(null) }
@@ -45,7 +47,7 @@ actual fun rememberOtpAutoReader(
             val message = result.data
                 ?.getStringExtra(SmsRetriever.EXTRA_SMS_MESSAGE)
                 .orEmpty()
-            extractOtpDigits(message, currentExpectedLength)?.let(currentOnOtpReceived)
+            extractOtpDigits(message, currentExpectedLength, currentMinLength)?.let(currentOnOtpReceived)
         }
         // The consent session ends after one SMS whether the user allowed or denied.
         // Re-arm so the NEXT OTP (e.g. after "Resend OTP") asks for consent again.
