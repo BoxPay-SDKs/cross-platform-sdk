@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -13,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
 import com.google.android.gms.auth.api.phone.SmsRetriever
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Status
@@ -35,6 +35,9 @@ actual fun rememberOtpAutoReader(
     val currentOnOtpReceived by rememberUpdatedState(onOtpReceived)
     val currentExpectedLength by rememberUpdatedState(expectedLength)
 
+    // Lets the launcher callback re-arm the listener (assigned by the handle below).
+    val rearm = remember { arrayOf<(() -> Unit)?>(null) }
+
     val consentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -44,19 +47,21 @@ actual fun rememberOtpAutoReader(
                 .orEmpty()
             extractOtpDigits(message, currentExpectedLength)?.let(currentOnOtpReceived)
         }
-        // RESULT_CANCELED = user tapped Deny, or dismissed the dialog — no-op.
+        // The consent session ends after one SMS whether the user allowed or denied.
+        // Re-arm so the NEXT OTP (e.g. after "Resend OTP") asks for consent again.
+        // Note: the SMS that was just denied can't be prompted for again.
+        if (result.resultCode != Activity.RESULT_OK) rearm[0]?.invoke()
     }
 
     return remember {
         object : OtpAutoReaderHandle {
             private var receiver: BroadcastReceiver? = null
 
-            override fun start() {
-                val client = SmsRetriever.getClient(context)
-                // null sender = listen for any sender; adjust if you know the bank's number.
-                client.startSmsUserConsent(null)
+            init { rearm[0] = { start() } }
 
-                val filter = IntentFilter(SmsRetriever.SMS_RETRIEVED_ACTION)
+            override fun start() {
+                stop()
+
                 val newReceiver = object : BroadcastReceiver() {
                     override fun onReceive(ctx: Context?, intent: Intent?) {
                         if (intent?.action != SmsRetriever.SMS_RETRIEVED_ACTION) return
@@ -67,26 +72,31 @@ actual fun rememberOtpAutoReader(
                             CommonStatusCodes.SUCCESS -> {
                                 val consentIntent =
                                     extras.getParcelable<Intent>(SmsRetriever.EXTRA_CONSENT_INTENT)
-                                consentIntent?.let(consentLauncher::launch)
+                                consentIntent?.let { runCatching { consentLauncher.launch(it) } }
                             }
-                            CommonStatusCodes.TIMEOUT -> {
-                                // 5-minute window (SMS User Consent's own limit) elapsed
-                                // with nothing matched — let your existing 3-min page
-                                // timer be the source of truth for giving up, not this.
-                            }
+                            CommonStatusCodes.TIMEOUT -> { /* 5-min window elapsed, nothing matched */ }
                         }
                     }
                 }
 
+                // The broadcast is sent by Google Play Services (another app), so the
+                // receiver MUST be exported. RECEIVER_NOT_EXPORTED silently drops it on
+                // Android 13+. SEND_PERMISSION restricts senders to Play Services only.
+                val filter = IntentFilter(SmsRetriever.SMS_RETRIEVED_ACTION)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    ContextCompat.registerReceiver(
-                        context, newReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED
+                    context.registerReceiver(
+                        newReceiver, filter, SmsRetriever.SEND_PERMISSION, null,
+                        Context.RECEIVER_EXPORTED
                     )
                 } else {
-                    @Suppress("UnspecifiedRegisterReceiverFlag")
-                    context.registerReceiver(newReceiver, filter)
+                    context.registerReceiver(newReceiver, filter, SmsRetriever.SEND_PERMISSION, null)
                 }
                 receiver = newReceiver
+
+                // Start the consent session only after the receiver is registered.
+                SmsRetriever.getClient(context)
+                    .startSmsUserConsent(null)
+                    .addOnFailureListener { Log.w("OtpAutoReader", "startSmsUserConsent failed", it) }
             }
 
             override fun stop() {

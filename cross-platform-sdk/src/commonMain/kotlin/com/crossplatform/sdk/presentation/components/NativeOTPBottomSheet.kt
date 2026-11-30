@@ -328,7 +328,10 @@ internal fun NativeOTPBottomSheet(
                         onClick = {
                             resendCount.value += 1
                             cooldownSecondsLeft.value = RESEND_COOLDOWN_SECONDS
-                            if (resendEnabled) onClickResend()
+                            if (resendEnabled) {
+                                otpAutoReader.start() // re-arm SMS listener for the new OTP
+                                onClickResend()
+                            }
                         },
                         enabled = resendEnabled
                     ) {
