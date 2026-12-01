@@ -237,7 +237,7 @@ internal fun NativeOTPBottomSheet(
                 // still-in-progress autofill (e.g. 4 of 6 digits typed in so far
                 // by iOS) never gets accepted as the complete code. See
                 // OtpAutoReader.kt (iOS) for why that specifically matters there.
-                val otpAutoReader = rememberOtpAutoReader(expectedLength = maxOtpField) { code ->
+                val otpAutoReader = rememberOtpAutoReader(expectedLength = maxOtpField, minLength = minOtpField) { code ->
                     code.take(maxOtpField).forEachIndexed { i, char ->
                         otpDigits[i] = char.toString()
                     }
@@ -328,7 +328,10 @@ internal fun NativeOTPBottomSheet(
                         onClick = {
                             resendCount.value += 1
                             cooldownSecondsLeft.value = RESEND_COOLDOWN_SECONDS
-                            if (resendEnabled) onClickResend()
+                            if (resendEnabled) {
+                                otpAutoReader.start() // re-arm SMS listener for the new OTP
+                                onClickResend()
+                            }
                         },
                         enabled = resendEnabled
                     ) {

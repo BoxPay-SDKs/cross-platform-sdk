@@ -77,6 +77,7 @@ private class OtpFieldTarget : NSObject() {
 @Composable
 actual fun rememberOtpAutoReader(
     expectedLength: Int,
+    minLength: Int, // unused on iOS: autofill is gated on the exact expectedLength
     onOtpReceived: (String) -> Unit
 ): OtpAutoReaderHandle {
     val target = remember { OtpFieldTarget() }
