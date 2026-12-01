@@ -52,6 +52,7 @@ import com.crossplatform.sdk.presentation.components.ShowLoadingComponent
 import com.crossplatform.sdk.presentation.components.ShowUpdateAmountBottomSheet
 import com.crossplatform.sdk.presentation.components.UPIComponent
 import com.crossplatform.sdk.presentation.getAffirmAddress
+import com.crossplatform.sdk.presentation.buildGooglePayLineItems
 import com.crossplatform.sdk.presentation.isPresentInSurchargeModel
 import com.crossplatform.sdk.presentation.launchUpiIntent
 import com.crossplatform.sdk.presentation.rememberExpressCheckoutPaymentHandler
@@ -66,6 +67,7 @@ import crossplatformsdk.cross_platform_sdk.generated.resources.express_checkout_
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_upi
 import crossplatformsdk.cross_platform_sdk.generated.resources.more_payment_options_title
 import crossplatformsdk.cross_platform_sdk.generated.resources.no_cta
+import crossplatformsdk.cross_platform_sdk.generated.resources.sub_total_info
 import crossplatformsdk.cross_platform_sdk.generated.resources.offers_and_discount_title
 import crossplatformsdk.cross_platform_sdk.generated.resources.order_details_title
 import crossplatformsdk.cross_platform_sdk.generated.resources.pay_by_any_upi_title
@@ -1094,6 +1096,7 @@ internal fun MainScreen(
     }
 
     if (showUpdatedAmountBottomSheet.value) {
+        val subTotalLabel = stringResource(Res.string.sub_total_info)
         ShowUpdateAmountBottomSheet(
             selectedMethod = selectedMethod.value,
             onClickProceed = {
@@ -1121,11 +1124,17 @@ internal fun MainScreen(
                     }
                     "googlepay" -> {
                         viewModel.isBoxPayAnimationLoading.value = true
+                        val lineItems = buildGooglePayLineItems(
+                            surcharges = surchargeDetails.value,
+                            totalAmount = it,
+                            subTotalLabel = subTotalLabel
+                        )
 
                         expressCheckoutPaymentRequest = ExpressCheckoutPaymentRequest(
                             amount = it,
                             currencyCode = currencyCode,
                             countryCode = expressCheckoutCountryCode.value,
+                            lineItems = lineItems
                         )
 
                         paymentHandler.launchGooglePay(
@@ -1134,6 +1143,7 @@ internal fun MainScreen(
                             onResult = {result ->
                                 when(result) {
                                     is ExpressCheckoutPaymentResult.Cancelled , is ExpressCheckoutPaymentResult.Failure -> {
+                                        CheckoutDetailsHandler.setAmount(amountBeforeSurcharge.value)
                                         selectedMethod.value = ""
                                         viewModel.isBoxPayAnimationLoading.value = false
                                         CheckoutDetailsHandler.setErrorMessage(errorMessage.value)

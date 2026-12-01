@@ -42,7 +42,7 @@ class AddressScreenViewModelTest {
     )
 
     @Test
-    fun `on init, the saved address list loads into savedList`() = runTest {
+    fun `on init the saved address list loads into savedList`() = runTest {
         repo.savedAddressResult = ApiResponse.Success(listOf(address("addr_1", "Mumbai"), address("addr_2", "Pune")), responseCode = 200)
 
         val viewModel = AddressScreenViewModel(repo, analyticsRepo)
@@ -53,7 +53,7 @@ class AddressScreenViewModelTest {
     }
 
     @Test
-    fun `on init, an error is surfaced as UiState_Error`() = runTest {
+    fun `on init an error is surfaced as UiState_Error`() = runTest {
         repo.savedAddressResult = ApiResponse.Error(message = "could not load addresses")
 
         val viewModel = AddressScreenViewModel(repo, analyticsRepo)

@@ -46,7 +46,7 @@ class NetBankingViewModelTest {
     private fun bank(title: String) = PaymentMethod(id = title, type = "NetBanking", brand = "NetBanking", title = title)
 
     @Test
-    fun `on init, the bank list is filtered to netbanking methods and sorted`() = runTest {
+    fun `on init the bank list is filtered to netbanking methods and sorted`() = runTest {
         repo.getPaymentMethodsResult = ApiResponse.Success(
             listOf(bank("SBI"), bank("HDFC")),
             responseCode = 200,
@@ -61,7 +61,7 @@ class NetBankingViewModelTest {
     }
 
     @Test
-    fun `on init, an error is surfaced as UiState_Error`() = runTest {
+    fun `on init an error is surfaced as UiState_Error`() = runTest {
         repo.getPaymentMethodsResult = ApiResponse.Error(message = "could not load banks")
 
         val viewModel = NetBankingViewModel(repo, analyticsRepo, fetchStatusRepo)

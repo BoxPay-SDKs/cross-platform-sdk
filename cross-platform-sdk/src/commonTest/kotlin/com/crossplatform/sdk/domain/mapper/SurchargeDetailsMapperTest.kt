@@ -56,7 +56,7 @@ class SurchargeDetailsMapperTest {
     }
 
     @Test
-    fun `for googlepay applepay and revolutpay networks, applicableOn is the lowercased network instead`() {
+    fun `for googlepay applepay and revolutpay networks applicableOn is the lowercased network instead`() {
         val result = response(
             appliedCharges = listOf(
                 FetchSurchargeResponse.AppliedSurcharge(

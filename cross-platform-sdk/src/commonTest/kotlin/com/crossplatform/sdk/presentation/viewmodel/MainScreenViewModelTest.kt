@@ -151,7 +151,7 @@ class MainScreenViewModelTest {
     }
 
     @Test
-    fun `callCheckoutSessionSuccessModal records SUCCESS status, method and time and flips the success flag once`() {
+    fun `callCheckoutSessionSuccessModal records SUCCESS status method and time and flips the success flag once`() {
         val before = CheckoutDetailsHandler.checkoutDetails.isPaymentSuccessful
 
         viewModel.callCheckoutSessionSuccessModal(

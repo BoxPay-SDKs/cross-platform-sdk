@@ -21,7 +21,7 @@ class SelectedPaymentMethodMapperTest {
     ) = PaymentMethod(id = id, type = type, brand = type, title = title, logoUrl = logoUrl, instrumentTypeValue = instrumentTypeValue)
 
     @Test
-    fun `filters out methods whose type does not match, case-insensitively`() {
+    fun `filters out methods whose type does not match case-insensitively`() {
         val methods = listOf(
             paymentMethod(type = "Wallet", title = "Google Pay"),
             paymentMethod(type = "WALLET", title = "Apple Pay"),
@@ -55,7 +55,7 @@ class SelectedPaymentMethodMapperTest {
     }
 
     @Test
-    fun `results are sorted alphabetically by display name, case-insensitively`() {
+    fun `results are sorted alphabetically by display name case-insensitively`() {
         val methods = listOf(
             paymentMethod(title = "zoho pay"),
             paymentMethod(title = "Apple Pay"),

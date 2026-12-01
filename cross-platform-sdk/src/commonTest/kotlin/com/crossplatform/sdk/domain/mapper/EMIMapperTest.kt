@@ -187,7 +187,7 @@ class EMIMapperTest {
     }
 
     @Test
-    fun `duplicate bank same duration is de-duplicated, not appended twice`() {
+    fun `duplicate bank same duration is de-duplicated not appended twice`() {
         val methods = listOf(
             paymentMethod(emiMethod = emiMethod(duration = 3)),
             paymentMethod(emiMethod = emiMethod(duration = 3)),

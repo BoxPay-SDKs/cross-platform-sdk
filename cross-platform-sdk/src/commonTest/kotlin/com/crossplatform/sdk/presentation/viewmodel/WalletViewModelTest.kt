@@ -46,7 +46,7 @@ class WalletViewModelTest {
     private fun wallet(title: String) = PaymentMethod(id = title, type = "Wallet", brand = "Wallet", title = title)
 
     @Test
-    fun `on init, the wallet list is filtered to wallet methods and sorted`() = runTest {
+    fun `on init the wallet list is filtered to wallet methods and sorted`() = runTest {
         repo.getPaymentMethodsResult = ApiResponse.Success(listOf(wallet("PhonePe"), wallet("Google Pay")), responseCode = 200)
 
         val viewModel = WalletViewModel(repo, analyticsRepo, fetchStatusRepo)
@@ -58,7 +58,7 @@ class WalletViewModelTest {
     }
 
     @Test
-    fun `on init, an error is surfaced as UiState_Error`() = runTest {
+    fun `on init an error is surfaced as UiState_Error`() = runTest {
         repo.getPaymentMethodsResult = ApiResponse.Error(message = "could not load wallets")
 
         val viewModel = WalletViewModel(repo, analyticsRepo, fetchStatusRepo)

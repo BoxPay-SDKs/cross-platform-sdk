@@ -145,7 +145,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     }
 
     @Test
-    fun `card - a decline reported by the webview shows the failed popup with the resolved reason, not the success popup`() = runTest {
+    fun `card - a decline reported by the webview shows the failed popup with the resolved reason not the success popup`() = runTest {
         val cardRepo = FakeCardScreenRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
         val viewModel = CardScreenViewModel(cardRepo, fetchStatusRepo, FakeCallUIAnalyticsRepo())
@@ -164,7 +164,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     }
 
     @Test
-    fun `card - the webview reporting a stale, expired session shows the expired popup`() = runTest {
+    fun `card - the webview reporting a stale expired session shows the expired popup`() = runTest {
         val cardRepo = FakeCardScreenRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
         val viewModel = CardScreenViewModel(cardRepo, fetchStatusRepo, FakeCallUIAnalyticsRepo())
@@ -201,7 +201,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     }
 
     @Test
-    fun `card - a retryable failure surfaces the auto-retry option, and retrying successfully shows the success popup`() = runTest {
+    fun `card - a retryable failure surfaces the auto-retry option and retrying successfully shows the success popup`() = runTest {
         val cardRepo = FakeCardScreenRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
         val viewModel = CardScreenViewModel(cardRepo, fetchStatusRepo, FakeCallUIAnalyticsRepo())
@@ -234,7 +234,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
 
     @OptIn(ExperimentalEncodingApi::class)
     @Test
-    fun `upi intent - decodes the app redirect url, and returning to the app after paying shows the success popup`() = runTest {
+    fun `upi intent - decodes the app redirect url and returning to the app after paying shows the success popup`() = runTest {
         val mainScreenRepo = FakeMainScreenRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
         val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo)
@@ -260,7 +260,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     // ═══════════════════════════════ UPI COLLECT ════════════════════════════
 
     @Test
-    fun `upi collect - a vpa request with no immediate action proceeds to the timer, and a successful status poll shows the success popup`() = runTest {
+    fun `upi collect - a vpa request with no immediate action proceeds to the timer and a successful status poll shows the success popup`() = runTest {
         val mainScreenRepo = FakeMainScreenRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
         val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo)
@@ -303,7 +303,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     // ═══════════════════════════════ UPI QR ═════════════════════════════════
 
     @Test
-    fun `upi qr - a qrCode action renders the qr and immediately starts status polling, which reports the payer's success back`() = runTest {
+    fun `upi qr - a qrCode action renders the qr and immediately starts status polling which reports the payer's success back`() = runTest {
         val mainScreenRepo = FakeMainScreenRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
         val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo)
@@ -325,7 +325,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     }
 
     @Test
-    fun `upi qr - if the payer hasn't paid yet, the status poll leaves the qr up instead of failing the flow`() {
+    fun `upi qr - if the payer hasn't paid yet the status poll leaves the qr up instead of failing the flow`() {
         // Every OTHER test in this file relies on setUp()'s class-wide
         // UnconfinedTestDispatcher running work eagerly/immediately with no
         // manual stepping - fine when a terminal status stops the poll loop
@@ -393,7 +393,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     }
 
     @Test
-    fun `saved card - a step-up 3DS challenge opens the webview, and completing it shows the success popup`() = runTest {
+    fun `saved card - a step-up 3DS challenge opens the webview and completing it shows the success popup`() = runTest {
         val mainScreenRepo = FakeMainScreenRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
         val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo)
@@ -414,7 +414,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     // ═══════════════════════════════ EXPRESS CHECKOUT: REVOLUT PAY ══════════
 
     @Test
-    fun `revolut pay - an info action captures the order token and return url, and a subsequent success closes out the flow`() = runTest {
+    fun `revolut pay - an info action captures the order token and return url and a subsequent success closes out the flow`() = runTest {
         val mainScreenRepo = FakeMainScreenRepo()
         val otherPaymentMethodRepo = FakeOtherPaymentMethodRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
@@ -448,7 +448,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     // ═══════════════════════════════ EXPRESS CHECKOUT: GOOGLE PAY ═══════════
 
     @Test
-    fun `google pay - a redirect action opens the webview, and completing it shows the success popup`() = runTest {
+    fun `google pay - a redirect action opens the webview and completing it shows the success popup`() = runTest {
         val mainScreenRepo = FakeMainScreenRepo()
         val otherPaymentMethodRepo = FakeOtherPaymentMethodRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
@@ -554,7 +554,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     }
 
     @Test
-    fun `bnpl - the webview reporting an expired session shows the expired popup, not success or failed`() = runTest {
+    fun `bnpl - the webview reporting an expired session shows the expired popup not success or failed`() = runTest {
         val repo = FakeOtherPaymentMethodRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
         val viewModel = BNPLViewModel(repo, fetchStatusRepo, FakeCallUIAnalyticsRepo())

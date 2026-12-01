@@ -136,7 +136,7 @@ class CardScreenViewModelTest {
     }
 
     @Test
-    fun `checkCardValid is true only once number, expiry, cvv and name are all valid`() {
+    fun `checkCardValid is true only once number expiry cvv and name are all valid`() {
         viewModel.cardNumberText.value = "4111111111111111" // 16 digits
         viewModel.cardExpiryText.value = "1230"
         viewModel.cardCvvText.value = "123"

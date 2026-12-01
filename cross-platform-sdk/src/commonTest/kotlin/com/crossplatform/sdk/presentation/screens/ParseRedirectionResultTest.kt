@@ -57,12 +57,12 @@ class ParseRedirectionResultTest {
     }
 
     @Test
-    fun `payment-completion-handler marker alone is sufficient, without a boxpay marker`() {
+    fun `payment-completion-handler marker alone is sufficient without a boxpay marker`() {
         assertEquals("Y", parseRedirectionResult("https://x.com/payment-completion-handler?redirectionResult=Y"))
     }
 
     @Test
-    fun `a boxpay marker alone, without payment-completion-handler, does not satisfy the gate`() {
+    fun `a boxpay marker alone without payment-completion-handler does not satisfy the gate`() {
         // The implementation only gates on "payment-completion-handler" — "boxpay" in the
         // path isn't checked at all, despite what the function's comment says.
         assertNull(parseRedirectionResult("https://x.com/boxpay?redirectionResult=X"))

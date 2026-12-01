@@ -51,7 +51,7 @@ class OtherPaymentMethodRepoImplTest {
     }
 
     @Test
-    fun `initiatePayment forwards instrumentDetails, token and paymentType in the right order`() = runTest {
+    fun `initiatePayment forwards instrumentDetails token and paymentType in the right order`() = runTest {
         val fakeApi = FakeApiService().apply {
             nextMethodsPostResponse = ApiResponse.Success(postResponse(), responseCode = 200)
         }

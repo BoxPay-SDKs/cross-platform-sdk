@@ -30,6 +30,7 @@ import com.crossplatform.sdk.presentation.sharedContext.AutoRefundHandler
 import com.crossplatform.sdk.presentation.sharedContext.fetchStatusWithAutoRefund
 import com.crossplatform.sdk.presentation.sharedContext.handlePaymentResponse
 import com.crossplatform.sdk.presentation.sharedContext.handleUpiCollectFetchStatus
+import com.crossplatform.sdk.presentation.surchargeApplicableOn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -928,7 +929,7 @@ internal class MainScreenViewModel(
             val applicable = item.applicableOn.lowercase().trim()
 
             val methodMatches = applicable.isNotEmpty() &&
-                    applicable == selectedMethod.lowercase().trim()
+                    applicable in surchargeApplicableOn(selectedMethod)
 
             val networkMatches = item.network.isBlank() ||
                     item.network.replace(" ", "").equals(selectedNetwork.replace(" ", ""), true)
