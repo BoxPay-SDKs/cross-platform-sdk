@@ -9,6 +9,4 @@ internal sealed interface FailureOutcome {
     /** A payment method hit its limit; [availableMethods] are the ones still usable. */
     data class PaymentLimitReached(val availableMethods: List<String>) :
         FailureOutcome
-
-    data object CardLimitReached : FailureOutcome
 }

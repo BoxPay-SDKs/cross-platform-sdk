@@ -33,6 +33,7 @@
     <string name="recommended_title">शिफारस केलेले</string>
     <string name="credit_and_debit_card_title">क्रेडिट आणि डेबिट कार्ड्स</string>
     <string name="upi_one_time_mandate_title">UPI वन टाइम मॅंडेट</string>
+    <string name="method_limit_reached_label">मर्यादा पूर्ण झाली</string>
     <string name="payment_options_title">पेमेंट पर्याय</string>
     <string name="more_payment_options_title">अधिक पेमेंट पर्याय</string>
     <string name="order_details_title">ऑर्डर तपशील</string>

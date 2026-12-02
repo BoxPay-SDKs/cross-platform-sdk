@@ -33,6 +33,7 @@
     <string name="recommended_title">추천</string>
     <string name="credit_and_debit_card_title">신용카드 및 체크카드</string>
     <string name="upi_one_time_mandate_title">UPI 1회성 위임</string>
+    <string name="method_limit_reached_label">한도 도달</string>
     <string name="payment_options_title">결제 방법</string>
     <string name="more_payment_options_title">추가 결제 방법</string>
     <string name="order_details_title">주문 세부정보</string>
