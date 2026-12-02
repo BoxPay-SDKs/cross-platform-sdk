@@ -5,6 +5,7 @@ import com.crossplatform.sdk.data.implementation.ApiServiceImpl
 import com.crossplatform.sdk.data.model.FetchSurchargeResponse
 import com.crossplatform.sdk.data.model.PaymentMethodPostResponse
 import com.crossplatform.sdk.data.model.RecommendedInstrumentsResponse
+import com.crossplatform.sdk.data.model.RemainingAttempt
 import com.crossplatform.sdk.data.model.SessionDetails
 import com.crossplatform.sdk.data.service.ApiService
 import com.crossplatform.sdk.domain.repo.MainScreenRepo
@@ -20,6 +21,10 @@ internal class MainScreenRepoImpl(
 ) : MainScreenRepo {
     override suspend fun getSessionDetails(): ApiResponse<SessionDetails> = withContext(ioDispatcher) {
         apiService.getSessionDetails()
+    }
+
+    override suspend fun getRemainingAttempts(): ApiResponse<List<RemainingAttempt>> = withContext(ioDispatcher) {
+        apiService.getRemainingAttempts()
     }
 
     override suspend fun postUpiIntentRequest(

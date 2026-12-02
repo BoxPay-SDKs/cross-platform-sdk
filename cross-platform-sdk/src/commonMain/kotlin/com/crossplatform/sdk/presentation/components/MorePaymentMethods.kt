@@ -48,7 +48,8 @@ internal fun MorePaymentMethods(
     ctaBorderRadius : Int,
     onProceedForward : (instrumentType: String, instrumentValue: String, type: String) -> Unit,
     setSelectedPaymentMethod: (String) -> Unit,
-    setSelectedPaymentNetwork: (String) -> Unit
+    setSelectedPaymentNetwork: (String) -> Unit,
+    blockedMethods: Set<String> = emptySet()
 ) {
     val isWalletVisible = remember {
         mutableStateOf(false)
@@ -96,8 +97,10 @@ internal fun MorePaymentMethods(
             )
         }
         if(methodFlags.isWalletVisible) {
-            ExpandablePaymentSection(
+            BlockedMethodWrapper(isBlocked = "wallet" in blockedMethods) {
+                ExpandablePaymentSection(
                 title = stringResource(Res.string.wallet_title),
+                isBlocked = "wallet" in blockedMethods,
                 image = Res.drawable.ic_wallet,
                 onViewMore = onNavigateToWallet,
                 surchargeList = surchargeList,
@@ -125,10 +128,13 @@ internal fun MorePaymentMethods(
                     setSelectedPaymentMethod(if (newExpandedState) "wallet" else "")
                 }
             )
+            }
         }
         if(methodFlags.isNetBankingVisible) {
-            ExpandablePaymentSection(
+            BlockedMethodWrapper(isBlocked = "netbanking" in blockedMethods) {
+                ExpandablePaymentSection(
                 title = stringResource(Res.string.net_banking_title),
+                isBlocked = "netbanking" in blockedMethods,
                 image = Res.drawable.ic_netbanking,
                 onViewMore = onNavigateToNetBanking,
                 surchargeList = surchargeList,
@@ -156,19 +162,25 @@ internal fun MorePaymentMethods(
                     setSelectedPaymentMethod(if (newExpandedState) "netbanking" else "")
                 }
             )
+            }
         }
         if (methodFlags.isEMIVisible) {
-            MorePaymentContainer(
+            BlockedMethodWrapper(isBlocked = "emi" in blockedMethods) {
+                MorePaymentContainer(
                 title = stringResource(Res.string.emi_title),
+                isBlocked = "emi" in blockedMethods,
                 image = Res.drawable.ic_emi,
                 onClick = onNavigateToEmi,
                 surchargeFee = surchargeList.find { it.applicableOn.lowercase() == "emi" }?.amount,
                 currencySymbol = currencySymbol
             )
+            }
         }
         if(methodFlags.isBNPLVisible){
-            ExpandablePaymentSection(
+            BlockedMethodWrapper(isBlocked = "buynowpaylater" in blockedMethods) {
+                ExpandablePaymentSection(
                 title = stringResource(Res.string.bnpl_title),
+                isBlocked = "buynowpaylater" in blockedMethods,
                 image = Res.drawable.ic_bnpl,
                 onViewMore = onNavigateToBNPL,
                 surchargeList = surchargeList,
@@ -196,6 +208,7 @@ internal fun MorePaymentMethods(
                     setSelectedPaymentMethod(if (newExpandedState) "buynowpaylater" else "")
                 }
             )
+            }
         }
         methodFlags.additionalPaymentMethods.map { method ->
             MorePaymentContainer(

@@ -9,10 +9,12 @@ import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
 import com.crossplatform.sdk.data.handler.SDKJobHandler
 import com.crossplatform.sdk.data.handler.UserDataHandler
 import com.crossplatform.sdk.data.model.AnalyticsEvents
+import com.crossplatform.sdk.data.model.RemainingAttempt
 import com.crossplatform.sdk.domain.model.OfferItem
 import com.crossplatform.sdk.domain.mapper.toUiModel
 import com.crossplatform.sdk.domain.model.AppLifecycleState
 import com.crossplatform.sdk.domain.model.CountryDetailsModel
+import com.crossplatform.sdk.domain.model.FailureOutcome
 import com.crossplatform.sdk.domain.model.MainScreenModel
 import com.crossplatform.sdk.domain.model.SelectedPaymentMethod
 import com.crossplatform.sdk.domain.model.TransactionStatusEnum
@@ -414,6 +416,49 @@ internal class MainScreenViewModel(
             CheckoutDetailsHandler.setSessionFailed()
             return error.toString()
         }
+    }
+
+    private var knownExhaustedMethods: Set<String> = emptySet()
+
+    // Lower-cased method types with no attempts left (cards are never included); greyed out in the UI.
+    private val _blockedMethods = MutableStateFlow<Set<String>>(emptySet())
+    val blockedMethods: StateFlow<Set<String>> = _blockedMethods
+
+    private suspend fun fetchRemainingAttempts(): List<RemainingAttempt> =
+        (repo.getRemainingAttempts() as? ApiResponse.Success)?.data.orEmpty()
+            .filterNot { it.methodType.equals("card", ignoreCase = true) }
+
+    /** One call while checkout loads: blocks methods that are already exhausted for this token. */
+    fun loadBlockedMethods() {
+        viewModelScope.launch {
+            val exhausted = fetchRemainingAttempts().filter { it.isExhausted }
+                .map { it.methodType.lowercase() }.toSet()
+            knownExhaustedMethods = exhausted
+            _blockedMethods.value = exhausted
+        }
+    }
+
+    suspend fun resolveFailureOutcome(): FailureOutcome {
+        val checkoutExhausted =
+            (repo.getSessionDetails() as? ApiResponse.Success)?.data?.paymentAttemptsExhausted == true
+        val remaining = fetchRemainingAttempts()
+
+        if (checkoutExhausted || (remaining.isNotEmpty() && remaining.all { it.isExhausted })) {
+            return FailureOutcome.CheckoutLimitReached
+        }
+
+        // Only react to a method that became exhausted since we last looked, so an unrelated
+        // failure on another method still shows its own error.
+        val exhausted = remaining.filter { it.isExhausted }.map { it.methodType.lowercase() }.toSet()
+        val newlyExhausted = exhausted - knownExhaustedMethods
+        knownExhaustedMethods = exhausted
+        _blockedMethods.value = exhausted
+        if (newlyExhausted.isNotEmpty()) {
+            return FailureOutcome.PaymentLimitReached(
+                availableMethods = listOf("Card") + remaining.filter { !it.isExhausted }.map { it.methodType }
+            )
+        }
+        return FailureOutcome.ShowError
     }
 
     fun callFetchStatus(inquiryResult : String) {

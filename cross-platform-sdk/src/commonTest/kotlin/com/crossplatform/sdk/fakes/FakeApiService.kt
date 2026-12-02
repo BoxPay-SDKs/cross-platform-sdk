@@ -13,6 +13,7 @@ import com.crossplatform.sdk.data.model.NativeOtpResponse
 import com.crossplatform.sdk.data.model.PaymentMethod
 import com.crossplatform.sdk.data.model.PaymentMethodPostResponse
 import com.crossplatform.sdk.data.model.RecommendedInstrumentsResponse
+import com.crossplatform.sdk.data.model.RemainingAttempt
 import com.crossplatform.sdk.data.model.SessionDetails
 import com.crossplatform.sdk.data.service.ApiService
 
@@ -73,6 +74,11 @@ internal class FakeApiService : ApiService {
 
     private fun <T> require(value: T?, name: String): T =
         value ?: error("FakeApiService.$name was called but no stub was configured")
+
+    override suspend fun getRemainingAttempts(): ApiResponse<List<RemainingAttempt>> {
+        callLog += "getRemainingAttempts()"
+        return require(nextRemainingAttempts, "nextRemainingAttempts")
+    }
 
     override suspend fun getSessionDetails(): ApiResponse<SessionDetails> {
         callLog += "getSessionDetails()"

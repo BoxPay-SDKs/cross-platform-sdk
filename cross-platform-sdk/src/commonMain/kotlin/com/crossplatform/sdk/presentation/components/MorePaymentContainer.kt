@@ -38,7 +38,8 @@ internal fun MorePaymentContainer(
     logoUrl : String? = null,
     surchargeFee: Double? = null,
     onClick : () -> Unit,
-    currencySymbol : String
+    currencySymbol : String,
+    isBlocked : Boolean = false
 ) {
     Row(
         modifier = Modifier
@@ -93,13 +94,18 @@ internal fun MorePaymentContainer(
         Column(
             modifier = Modifier.padding(start = 12.dp)
         ) {
-            Text(
-                text     = title,
-                fontSize = 14.sp,
-                fontFamily = LocalSDKFonts.current.primary,
-                fontWeight = FontWeight.Medium,
-                color    = LocalSDKColors.current.textPrimary
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text     = title,
+                    fontSize = 14.sp,
+                    fontFamily = LocalSDKFonts.current.primary,
+                    fontWeight = FontWeight.Medium,
+                    color    = LocalSDKColors.current.textPrimary
+                )
+                if (isBlocked) {
+                    LimitReachedLabel(modifier = Modifier.padding(start = 8.dp))
+                }
+            }
 //            if (surchargeFee != 0.0 && surchargeFee != null) {
 //                Text(
 //                    text       = buildAnnotatedString {

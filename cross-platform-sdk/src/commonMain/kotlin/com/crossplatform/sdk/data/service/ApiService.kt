@@ -13,6 +13,7 @@ import com.crossplatform.sdk.data.model.NativeOtpResponse
 import com.crossplatform.sdk.data.model.PaymentMethod
 import com.crossplatform.sdk.data.model.PaymentMethodPostResponse
 import com.crossplatform.sdk.data.model.RecommendedInstrumentsResponse
+import com.crossplatform.sdk.data.model.RemainingAttempt
 import com.crossplatform.sdk.data.model.SessionDetails
 
 internal interface ApiService {
@@ -69,6 +70,9 @@ internal interface ApiService {
     ) : ApiResponse<List<PaymentMethod>>
 
     suspend fun fetchStatus() : ApiResponse<FetchStatusResponse>
+
+    /** Remaining payment attempts per payment method (`retry-policy/remaining`). */
+    suspend fun getRemainingAttempts() : ApiResponse<List<RemainingAttempt>>
 
     suspend fun upiIntentPostRequest(
         type: String,

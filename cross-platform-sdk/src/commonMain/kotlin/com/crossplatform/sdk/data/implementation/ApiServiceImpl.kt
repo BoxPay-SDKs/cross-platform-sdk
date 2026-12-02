@@ -19,6 +19,7 @@ import com.crossplatform.sdk.data.model.MethodsPostRequest
 import com.crossplatform.sdk.data.model.NativeOtpResponse
 import com.crossplatform.sdk.data.model.PaymentMethod
 import com.crossplatform.sdk.data.model.PaymentMethodPostResponse
+import com.crossplatform.sdk.data.model.RemainingAttempt
 import com.crossplatform.sdk.data.model.RecommendedInstrumentsResponse
 import com.crossplatform.sdk.data.model.SessionDetails
 import com.crossplatform.sdk.data.model.UserDetails
@@ -233,6 +234,12 @@ internal class ApiServiceImpl : ApiService {
         val (_,transactionId) = CheckoutDetailsHandler.transactionFlow.value
         return executeWithResponse {
             client.get(urlString = "transactions/$transactionId/status")
+        }
+    }
+
+    override suspend fun getRemainingAttempts(): ApiResponse<List<RemainingAttempt>> {
+        return executeWithResponse {
+            client.get(urlString = "retry-policy/remaining")
         }
     }
 
