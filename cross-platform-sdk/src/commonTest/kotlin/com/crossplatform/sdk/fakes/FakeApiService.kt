@@ -3,6 +3,7 @@ package com.crossplatform.sdk.fakes
 import com.crossplatform.sdk.data.ApiResponse
 import com.crossplatform.sdk.data.model.AnalyticsResponse
 import com.crossplatform.sdk.data.model.AppliedOfferResponse
+import com.crossplatform.sdk.data.model.AutoRefundTimerResponse
 import com.crossplatform.sdk.data.model.FetchCardDetails
 import com.crossplatform.sdk.data.model.FetchSavedAddress
 import com.crossplatform.sdk.data.model.FetchStatusResponse
@@ -51,6 +52,8 @@ internal class FakeApiService : ApiService {
     var nextOffer: ApiResponse<List<InstantOfferResponse>>? = null
     var nextApplyOffer: ApiResponse<AppliedOfferResponse>? = null
     var nextAutoRetryInitiatePayment: ApiResponse<PaymentMethodPostResponse>? = null
+
+    var nextStartAutoRefundTimer : ApiResponse<AutoRefundTimerResponse>? = null
     var nextRemainingAttempts: ApiResponse<List<RemainingAttempt>>? = null
     var nextSubmitNativeOtp: ApiResponse<NativeOtpResponse>? = null
     var nextResendOtp: ApiResponse<NativeOtpResponse>? = null
