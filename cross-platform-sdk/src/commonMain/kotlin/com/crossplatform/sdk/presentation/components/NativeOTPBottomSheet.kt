@@ -518,5 +518,5 @@ private fun OtpBoxRow(
 }
 
 private const val PAGE_TIMEOUT_SECONDS = 3 * 60
-private const val RESEND_COOLDOWN_SECONDS = 30
+private const val RESEND_COOLDOWN_SECONDS = 60
 private const val MAX_RESEND_ATTEMPTS = 3
