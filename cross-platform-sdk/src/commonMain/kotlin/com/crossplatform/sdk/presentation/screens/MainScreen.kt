@@ -558,7 +558,7 @@ internal fun MainScreen(
 
                 // --- UPI ---
                 if (response.methodFlags.isUPIVisible) {
-                    SectionTitle(stringResource(Res.string.pay_by_any_upi_title))
+                    SectionTitle(stringResource(Res.string.pay_by_any_upi_title), isBlocked = "upi" in blockedMethods)
                     BlockedMethodWrapper(isBlocked = "upi" in blockedMethods) {
                         UPIComponent(
                         methodFlags = response.methodFlags,
@@ -657,7 +657,7 @@ internal fun MainScreen(
                 }
 
                 if (response.methodFlags.isUPIOtmVisible) {
-                    SectionTitle(stringResource(Res.string.upi_one_time_mandate_title))
+                    SectionTitle(stringResource(Res.string.upi_one_time_mandate_title), isBlocked = "upionetimemandate" in blockedMethods)
                     BlockedMethodWrapper(isBlocked = "upionetimemandate" in blockedMethods) {
                         UPIComponent(
                         methodFlags = response.methodFlags,

@@ -5,6 +5,7 @@ import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
 import com.crossplatform.sdk.data.model.AppliedOfferResponse
 import com.crossplatform.sdk.data.model.PaymentMethod
 import com.crossplatform.sdk.data.model.RemainingAttempt
+import com.crossplatform.sdk.domain.model.FailureOutcome
 import com.crossplatform.sdk.domain.model.TransactionStatusEnum
 import com.crossplatform.sdk.fakes.FakeCallUIAnalyticsRepo
 import com.crossplatform.sdk.fakes.FakeFetchStatusRepo
@@ -301,14 +302,14 @@ class MainScreenViewModelTest {
     fun `resolveFailureOutcome shows the error while attempts remain`() = runTest {
         stub(Triple("Upi", 2, false), Triple("Wallet", 2, false))
 
-        assertEquals(MainScreenViewModel.FailureOutcome.ShowError, viewModel.resolveFailureOutcome())
+        assertEquals(FailureOutcome.ShowError, viewModel.resolveFailureOutcome())
     }
 
     @Test
     fun `resolveFailureOutcome reports checkout limit when every method is exhausted`() = runTest {
         stub(Triple("Upi", 0, false), Triple("Wallet", 2, true))
 
-        assertEquals(MainScreenViewModel.FailureOutcome.CheckoutLimitReached, viewModel.resolveFailureOutcome())
+        assertEquals(FailureOutcome.CheckoutLimitReached, viewModel.resolveFailureOutcome())
     }
 
     @Test
@@ -317,25 +318,25 @@ class MainScreenViewModelTest {
 
         val outcome = viewModel.resolveFailureOutcome()
 
-        assertEquals(MainScreenViewModel.FailureOutcome.PaymentLimitReached(listOf("Card", "Upi")), outcome)
-        assertEquals(MainScreenViewModel.FailureOutcome.ShowError, viewModel.resolveFailureOutcome())
+        assertEquals(FailureOutcome.PaymentLimitReached(listOf("Card", "Upi")), outcome)
+        assertEquals(FailureOutcome.ShowError, viewModel.resolveFailureOutcome())
     }
 
     @Test
     fun `a card with zero attempts is never blocked`() = runTest {
         stub(Triple("Card", 0, true), Triple("Upi", 2, false))
 
-        assertEquals(MainScreenViewModel.FailureOutcome.ShowError, viewModel.resolveFailureOutcome())
+        assertEquals(FailureOutcome.ShowError, viewModel.resolveFailureOutcome())
     }
 
     @Test
     fun `resolveFailureOutcome picks up counts that changed between failures`() = runTest {
         stub(Triple("Upi", 1, false), Triple("Wallet", 2, false))
-        assertEquals(MainScreenViewModel.FailureOutcome.ShowError, viewModel.resolveFailureOutcome())
+        assertEquals(FailureOutcome.ShowError, viewModel.resolveFailureOutcome())
 
         stub(Triple("Upi", 0, true), Triple("Wallet", 2, false))
         assertEquals(
-            MainScreenViewModel.FailureOutcome.PaymentLimitReached(listOf("Card", "Wallet")),
+            FailureOutcome.PaymentLimitReached(listOf("Card", "Wallet")),
             viewModel.resolveFailureOutcome()
         )
     }
@@ -344,7 +345,7 @@ class MainScreenViewModelTest {
     fun `resolveFailureOutcome shows the error when the remaining API fails`() = runTest {
         mainScreenRepo.remainingAttemptsResult = ApiResponse.Loading
 
-        assertEquals(MainScreenViewModel.FailureOutcome.ShowError, viewModel.resolveFailureOutcome())
+        assertEquals(FailureOutcome.ShowError, viewModel.resolveFailureOutcome())
     }
 
     @Test
@@ -354,5 +355,44 @@ class MainScreenViewModelTest {
         viewModel.resolveFailureOutcome()
 
         assertEquals(setOf("wallet"), viewModel.blockedMethods.value)
+    }
+
+    @Test
+    fun `resolveFailureOutcome keeps checkout open when only cards still have attempts`() = runTest {
+        stub(Triple("Card", 2, false), Triple("Upi", 0, true), Triple("Wallet", 0, true))
+
+        assertEquals(FailureOutcome.PaymentLimitReached(listOf("Card")), viewModel.resolveFailureOutcome())
+    }
+
+    @Test
+    fun `resolveFailureOutcome reports checkout limit when cards are exhausted too`() = runTest {
+        stub(Triple("Card", 0, true), Triple("Upi", 0, true))
+
+        assertEquals(FailureOutcome.CheckoutLimitReached, viewModel.resolveFailureOutcome())
+    }
+
+    @Test
+    fun `loadBlockedMethods blocks exhausted methods and ignores cards`() = runTest {
+        stub(Triple("Card", 0, true), Triple("Upi", 0, false), Triple("Wallet", 3, true), Triple("Emi", 1, false))
+
+        viewModel.loadBlockedMethods()
+
+        assertEquals(setOf("upi", "wallet"), viewModel.blockedMethods.value)
+    }
+
+    @Test
+    fun `loadBlockedMethods leaves nothing blocked when the API fails`() = runTest {
+        mainScreenRepo.remainingAttemptsResult = ApiResponse.Loading
+
+        viewModel.loadBlockedMethods()
+
+        assertTrue(viewModel.blockedMethods.value.isEmpty())
+    }
+
+    @Test
+    fun `RemainingAttempt is exhausted when blocked or out of attempts`() {
+        assertTrue(RemainingAttempt("Upi", 0, false).isExhausted)
+        assertTrue(RemainingAttempt("Upi", 2, true).isExhausted)
+        assertTrue(!RemainingAttempt("Upi", 1, false).isExhausted)
     }
 }

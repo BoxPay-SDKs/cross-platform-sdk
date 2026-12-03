@@ -426,12 +426,14 @@ internal class MainScreenViewModel(
 
     private suspend fun fetchRemainingAttempts(): List<RemainingAttempt> =
         (repo.getRemainingAttempts() as? ApiResponse.Success)?.data.orEmpty()
-            .filterNot { it.methodType.equals("card", ignoreCase = true) }
+
+    private fun List<RemainingAttempt>.withoutCards() =
+        filterNot { it.methodType.equals("card", ignoreCase = true) }
 
     /** One call while checkout loads: blocks methods that are already exhausted for this token. */
     fun loadBlockedMethods() {
         viewModelScope.launch {
-            val exhausted = fetchRemainingAttempts().filter { it.isExhausted }
+            val exhausted = fetchRemainingAttempts().withoutCards().filter { it.isExhausted }
                 .map { it.methodType.lowercase() }.toSet()
             knownExhaustedMethods = exhausted
             _blockedMethods.value = exhausted
@@ -441,11 +443,13 @@ internal class MainScreenViewModel(
     suspend fun resolveFailureOutcome(): FailureOutcome {
         val checkoutExhausted =
             (repo.getSessionDetails() as? ApiResponse.Success)?.data?.paymentAttemptsExhausted == true
-        val remaining = fetchRemainingAttempts()
+        val allAttempts = fetchRemainingAttempts()
 
-        if (checkoutExhausted || (remaining.isNotEmpty() && remaining.all { it.isExhausted })) {
+        // Cards count here: checkout is only exhausted when no method, card included, has attempts left.
+        if (checkoutExhausted || (allAttempts.isNotEmpty() && allAttempts.all { it.isExhausted })) {
             return FailureOutcome.CheckoutLimitReached
         }
+        val remaining = allAttempts.withoutCards()
 
         // Only react to a method that became exhausted since we last looked, so an unrelated
         // failure on another method still shows its own error.

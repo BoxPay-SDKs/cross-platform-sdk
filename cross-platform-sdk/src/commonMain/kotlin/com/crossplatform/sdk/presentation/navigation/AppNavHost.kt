@@ -9,6 +9,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -573,7 +574,14 @@ internal fun AppNavHost(
     LaunchedEffect(isPaymentFailed.value) {
         isFailureCheckDone = false
         if (!isPaymentFailed.value) return@LaunchedEffect
-        when (val outcome = viewModel.resolveFailureOutcome()) {
+        val resolved = try {
+            viewModel.resolveFailureOutcome()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            FailureOutcome.ShowError
+        }
+        when (val outcome = resolved) {
             FailureOutcome.ShowError -> isFailureCheckDone = true
             FailureOutcome.CheckoutLimitReached -> {
                 CheckoutDetailsHandler.setSessionFailed() // toggle the failed state off
