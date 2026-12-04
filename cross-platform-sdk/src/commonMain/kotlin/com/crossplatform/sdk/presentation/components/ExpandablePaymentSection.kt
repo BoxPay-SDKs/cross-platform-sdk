@@ -55,7 +55,8 @@ internal fun ExpandablePaymentSection(
     isBoxPayPayButtonVisible: Boolean = true,
     rotate : Float,
     isExpanded : Boolean,
-    setIsExpanded : () -> Unit
+    setIsExpanded : () -> Unit,
+    isBlocked : Boolean = false
 ) {
     val hasMore = providerList.size > 4
 
@@ -85,13 +86,18 @@ internal fun ExpandablePaymentSection(
                 modifier = Modifier.size(32.dp)
             )
             Column(modifier = Modifier.padding(start = 12.dp)) {
-                Text(
-                    text = title,
-                    fontSize = 14.sp,
-                    fontFamily = LocalSDKFonts.current.primary,
-                    fontWeight = FontWeight.Medium,
-                    color = LocalSDKColors.current.textPrimary
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = title,
+                        fontSize = 14.sp,
+                        fontFamily = LocalSDKFonts.current.primary,
+                        fontWeight = FontWeight.Medium,
+                        color = LocalSDKColors.current.textPrimary
+                    )
+                    if (isBlocked) {
+                        LimitReachedLabel(modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
             }
             Spacer(modifier = Modifier.weight(1f))
             Image(

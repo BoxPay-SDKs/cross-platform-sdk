@@ -33,6 +33,7 @@
     <string name="recommended_title">Direkomendasikan</string>
     <string name="credit_and_debit_card_title">Kartu Kredit &amp; Debit</string>
     <string name="upi_one_time_mandate_title">Mandat UPI Sekali Pakai</string>
+    <string name="method_limit_reached_label">Batas tercapai</string>
     <string name="payment_options_title">Opsi Pembayaran</string>
     <string name="more_payment_options_title">Opsi Pembayaran Lainnya</string>
     <string name="order_details_title">Detail Pesanan</string>

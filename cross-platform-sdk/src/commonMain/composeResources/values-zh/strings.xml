@@ -33,6 +33,7 @@
     <string name="recommended_title">推荐</string>
     <string name="credit_and_debit_card_title">信用卡和借记卡</string>
     <string name="upi_one_time_mandate_title">UPI 一次性授权</string>
+    <string name="method_limit_reached_label">已达上限</string>
     <string name="payment_options_title">付款方式</string>
     <string name="more_payment_options_title">更多付款方式</string>
     <string name="order_details_title">订单详情</string>

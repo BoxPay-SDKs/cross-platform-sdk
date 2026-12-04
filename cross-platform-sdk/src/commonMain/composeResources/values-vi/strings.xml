@@ -33,6 +33,7 @@
     <string name="recommended_title">Được đề xuất</string>
     <string name="credit_and_debit_card_title">Thẻ tín dụng và ghi nợ</string>
     <string name="upi_one_time_mandate_title">Ủy quyền UPI một lần</string>
+    <string name="method_limit_reached_label">Đã đạt giới hạn</string>
     <string name="payment_options_title">Phương thức thanh toán</string>
     <string name="more_payment_options_title">Thêm phương thức thanh toán</string>
     <string name="order_details_title">Chi tiết đơn hàng</string>

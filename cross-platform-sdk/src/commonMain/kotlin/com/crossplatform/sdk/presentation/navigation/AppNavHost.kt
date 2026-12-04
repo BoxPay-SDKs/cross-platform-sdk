@@ -8,6 +8,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +29,7 @@ import com.crossplatform.sdk.data.handler.CommonSDKDismissHandler
 import com.crossplatform.sdk.data.handler.SDKPaymentResponseHandler
 import com.crossplatform.sdk.data.model.AnalyticsEvents
 import com.crossplatform.sdk.data.model.SDKPaymentResponse
+import com.crossplatform.sdk.domain.model.FailureOutcome
 import com.crossplatform.sdk.presentation.BackHandler
 import com.crossplatform.sdk.presentation.buildAddressAndUserDetailsString
 import com.crossplatform.sdk.presentation.components.CheckoutLimitReached
@@ -566,8 +569,39 @@ internal fun AppNavHost(
             }
         )
     }
+    // Before showing the failure message, check whether a retry limit has been reached.
+    var isFailureCheckDone by remember { mutableStateOf(false) }
+    LaunchedEffect(isPaymentFailed.value) {
+        isFailureCheckDone = false
+        if (!isPaymentFailed.value) return@LaunchedEffect
+        val resolved = try {
+            viewModel.resolveFailureOutcome()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            FailureOutcome.ShowError
+        }
+        when (val outcome = resolved) {
+            FailureOutcome.ShowError -> isFailureCheckDone = true
+            FailureOutcome.CheckoutLimitReached -> {
+                CheckoutDetailsHandler.setSessionFailed() // toggle the failed state off
+                if (!CheckoutDetailsHandler.checkoutDetails.isCheckoutLimitReached) {
+                    CheckoutDetailsHandler.setIsCheckoutMaxAttemptsReached()
+                }
+            }
+            is FailureOutcome.PaymentLimitReached -> {
+                CheckoutDetailsHandler.setSessionFailed() // toggle the failed state off
+                CheckoutDetailsHandler.setRetryAvailableMethods(outcome.availableMethods)
+                if (!CheckoutDetailsHandler.checkoutDetails.isPaymentMaxAttemptsReached) {
+                    CheckoutDetailsHandler.setIsPaymentMaxAttemptsReached()
+                }
+            }
+        }
+    }
     if (isPaymentFailed.value) {
         viewModel.qrTimer.value = 0
+    }
+    if (isPaymentFailed.value && isFailureCheckDone) {
         PaymentFailed(
             sheetState = failedSheetState,
             onClick = {

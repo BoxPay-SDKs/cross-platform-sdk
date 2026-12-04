@@ -42,6 +42,7 @@ import com.crossplatform.sdk.presentation.components.AddressComponent
 import com.crossplatform.sdk.presentation.components.EditCardNickNameContent
 import com.crossplatform.sdk.presentation.components.ExpressCheckout
 import com.crossplatform.sdk.presentation.components.Footer
+import com.crossplatform.sdk.presentation.components.BlockedMethodWrapper
 import com.crossplatform.sdk.presentation.components.MorePaymentMethods
 import com.crossplatform.sdk.presentation.components.OfferSection
 import com.crossplatform.sdk.presentation.components.OrderDetails
@@ -102,6 +103,7 @@ internal fun MainScreen(
     onProceedPayNowScreen : (String) -> Unit
 ) {
     val screenState by viewModel.state.collectAsStateWithLifecycle()
+    val blockedMethods by viewModel.blockedMethods.collectAsStateWithLifecycle()
     val boxPayAnimationVisible by viewModel.isBoxPayAnimationLoading.collectAsStateWithLifecycle()
     val showWebView by viewModel.showWebViewScreen.collectAsStateWithLifecycle()
     val shopperFlow = CheckoutDetailsHandler.shopperFieldsConfigFlow.collectAsStateWithLifecycle()
@@ -229,6 +231,10 @@ internal fun MainScreen(
                     CheckoutDetailsHandler.setIsCheckoutMaxAttemptsReached()
                 }
                 return
+            }
+
+            LaunchedEffect(Unit) {
+                viewModel.loadBlockedMethods()
             }
 
             LaunchedEffect(Unit) {
@@ -552,8 +558,9 @@ internal fun MainScreen(
 
                 // --- UPI ---
                 if (response.methodFlags.isUPIVisible) {
-                    SectionTitle(stringResource(Res.string.pay_by_any_upi_title))
-                    UPIComponent(
+                    SectionTitle(stringResource(Res.string.pay_by_any_upi_title), isBlocked = "upi" in blockedMethods)
+                    BlockedMethodWrapper(isBlocked = "upi" in blockedMethods) {
+                        UPIComponent(
                         methodFlags = response.methodFlags,
                         onClickSavedUpiPayButton = {instrumentRef, shopperVpa ->
                             viewModel.callUiAnalytics(
@@ -646,11 +653,13 @@ internal fun MainScreen(
                             selectedPaymentNetwork.value = it
                         }
                     )
+                    }
                 }
 
                 if (response.methodFlags.isUPIOtmVisible) {
-                    SectionTitle(stringResource(Res.string.upi_one_time_mandate_title))
-                    UPIComponent(
+                    SectionTitle(stringResource(Res.string.upi_one_time_mandate_title), isBlocked = "upionetimemandate" in blockedMethods)
+                    BlockedMethodWrapper(isBlocked = "upionetimemandate" in blockedMethods) {
+                        UPIComponent(
                         methodFlags = response.methodFlags,
                         onClickSavedUpiPayButton = {instrumentRef, shopperVpa ->
                             viewModel.callUiAnalytics(
@@ -745,6 +754,7 @@ internal fun MainScreen(
                             selectedPaymentNetwork.value = it
                         }
                     )
+                    }
                 }
 
                 // --- More Payment Methods ---
@@ -808,6 +818,7 @@ internal fun MainScreen(
                         else stringResource(Res.string.payment_options_title)
                     )
                     MorePaymentMethods(
+                        blockedMethods   = blockedMethods,
                         methodFlags      = response.methodFlags,
                         currencySymbol = currencyCode,
                         amount = amount.value,

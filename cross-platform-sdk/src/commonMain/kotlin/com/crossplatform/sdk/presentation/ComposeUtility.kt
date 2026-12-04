@@ -1,5 +1,6 @@
 package com.crossplatform.sdk.presentation
 
+import com.crossplatform.sdk.presentation.components.LimitReachedLabel
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,15 +34,22 @@ internal fun ChevronIcon() {
 }
 
 @Composable
-internal fun SectionTitle(title: String) {
-    Text(
-        text       = title,
-        fontFamily = LocalSDKFonts.current.primary,
-        fontWeight = FontWeight.SemiBold,
-        fontSize   = 14.sp,
-        color      = LocalSDKColors.current.textPrimary,
-        modifier   = Modifier.padding(bottom = 8.dp, start = 16.dp, end = 16.dp, top = 16.dp)
-    )
+internal fun SectionTitle(title: String, isBlocked: Boolean = false) {
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier.padding(bottom = 8.dp, start = 16.dp, end = 16.dp, top = 16.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        Text(
+            text       = title,
+            fontFamily = LocalSDKFonts.current.primary,
+            fontWeight = FontWeight.SemiBold,
+            fontSize   = 14.sp,
+            color      = LocalSDKColors.current.textPrimary
+        )
+        if (isBlocked) {
+            LimitReachedLabel(modifier = Modifier.padding(start = 8.dp))
+        }
+    }
 }
 
 @Composable

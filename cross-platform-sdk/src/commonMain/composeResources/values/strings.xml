@@ -33,6 +33,7 @@
     <string name="recommended_title">Recommended</string>
     <string name="credit_and_debit_card_title">Credit &amp; Debit Cards</string>
     <string name="upi_one_time_mandate_title">UPI One Time Mandate</string>
+    <string name="method_limit_reached_label">Limit reached</string>
     <string name="payment_options_title">Payment Options</string>
     <string name="more_payment_options_title">More Payment Options</string>
     <string name="order_details_title">Order Details</string>

@@ -12,6 +12,7 @@ import com.crossplatform.sdk.data.model.InstantOfferResponse
 import com.crossplatform.sdk.data.model.PaymentMethod
 import com.crossplatform.sdk.data.model.PaymentMethodPostResponse
 import com.crossplatform.sdk.data.model.RecommendedInstrumentsResponse
+import com.crossplatform.sdk.data.model.RemainingAttempt
 import com.crossplatform.sdk.data.model.SessionDetails
 import com.crossplatform.sdk.data.model.NativeOtpResponse
 import com.crossplatform.sdk.domain.repo.AddressScreenRepo
@@ -171,6 +172,7 @@ internal class FakeOtherPaymentMethodRepo : OtherPaymentMethodRepo {
 
 internal class FakeMainScreenRepo : MainScreenRepo {
     var sessionDetailsResult: ApiResponse<SessionDetails> = ApiResponse.Loading
+    var remainingAttemptsResult: ApiResponse<List<RemainingAttempt>> = ApiResponse.Loading
     var upiIntentResult: ApiResponse<PaymentMethodPostResponse> = ApiResponse.Loading
     var upiCollectResult: ApiResponse<PaymentMethodPostResponse> = ApiResponse.Loading
     var recommendedInstrumentsResult: ApiResponse<List<RecommendedInstrumentsResponse>> = ApiResponse.Loading
@@ -185,6 +187,8 @@ internal class FakeMainScreenRepo : MainScreenRepo {
     var lastUpiCollectVpa: String? = null
 
     override suspend fun getSessionDetails(): ApiResponse<SessionDetails> = sessionDetailsResult
+
+    override suspend fun getRemainingAttempts(): ApiResponse<List<RemainingAttempt>> = remainingAttemptsResult
 
     override suspend fun postUpiIntentRequest(
         type: String,
