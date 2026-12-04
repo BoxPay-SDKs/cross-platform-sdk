@@ -372,12 +372,22 @@ class MainScreenViewModelTest {
     }
 
     @Test
-    fun `loadBlockedMethods blocks exhausted methods and ignores cards`() = runTest {
-        stub(Triple("Card", 0, true), Triple("Upi", 0, false), Triple("Wallet", 3, true), Triple("Emi", 1, false))
+    fun `loadBlockedMethods maps every backend methodType to its UI key`() = runTest {
+        stub(
+            Triple("Upi", 0, false),
+            Triple("Wallet", 0, false),
+            Triple("NetBanking", 0, false),   // use the real backend string
+            Triple("Emi", 0, false),
+            Triple("BuyNowPayLater", 0, false),
+            Triple("UpiOneTimeMandate", 0, false),
+        )
 
         viewModel.loadBlockedMethods()
 
-        assertEquals(setOf("upi", "wallet"), viewModel.blockedMethods.value)
+        assertEquals(
+            setOf("upi", "wallet", "netbanking", "emi", "buynowpaylater", "upionetimemandate"),
+            viewModel.blockedMethods.value
+        )
     }
 
     @Test
