@@ -44,6 +44,7 @@ import com.crossplatform.sdk.presentation.components.CardComponent
 import com.crossplatform.sdk.presentation.components.CvvInfoBottomSheet
 import com.crossplatform.sdk.presentation.components.KnowMoreBottomSheet
 import com.crossplatform.sdk.presentation.components.NativeOTPBottomSheet
+import com.crossplatform.sdk.presentation.components.NativeOtpExpiredBottomSheet
 import com.crossplatform.sdk.presentation.components.ShowLoadingComponent
 import com.crossplatform.sdk.presentation.theme.LocalSDKColors
 import com.crossplatform.sdk.presentation.theme.LocalSDKFonts
@@ -86,6 +87,10 @@ internal fun CardScreen(
     val amount = CheckoutDetailsHandler.amountFlow.collectAsStateWithLifecycle()
     val ctaBorderRadius = CheckoutDetailsHandler.ctaBorderRadiusFlow.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { targetValue -> targetValue != SheetValue.Hidden }
+    )
+    val nativeOtpSheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
         confirmValueChange = { targetValue -> targetValue != SheetValue.Hidden }
     )
@@ -285,6 +290,15 @@ internal fun CardScreen(
                 viewModel.showNativeOtpBottomSheet.value = false
                 viewModel.nativeOtpPageExpired()
                 viewModel.isNativeOtpInvalid.value = false
+            }
+        )
+    }
+
+    if(viewModel.showExpiredNativeOtpBottomSheet.value) {
+        NativeOtpExpiredBottomSheet(
+            sheetState = nativeOtpSheetState,
+            onClick = {
+                viewModel.showExpiredNativeOtpBottomSheet.value = false
             }
         )
     }

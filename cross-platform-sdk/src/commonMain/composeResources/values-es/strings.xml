@@ -41,6 +41,7 @@
     <string name="complete_your_payment_title">Completa tu pago</string>
     <string name="saved_addresses_title">Direcciones guardadas</string>
     <string name="edit_card_nickname_title">Editar apodo de la tarjeta</string>
+    <string name="native_otp_expired_title">Sesión de pago caducada</string>
 
     <!--    Text input fields string resources-->
     <string name="search_title">Buscar</string>
@@ -143,6 +144,7 @@
     <string name="avoid_back_button_in_upi_timer_info">Evita usar el botón de atrás hasta que se complete el proceso de la transacción</string>
     <string name="upi_timer_info">Abre tu aplicación UPI y confirma el pago antes de que expire el tiempo</string>
     <string name="card_ending_with">Tarjeta terminada en **** %1$s</string>
+    <string name="native_otp_expired_desc">Reinicia la sesión para continuar con el pago.</string>
 
     <!--    String resources with values-->
     <string name="duration_months_x">%1$s meses x</string>

@@ -41,6 +41,7 @@
     <string name="complete_your_payment_title">अपना भुगतान पूरा करें</string>
     <string name="saved_addresses_title">सहेजे गए पते</string>
     <string name="edit_card_nickname_title">कार्ड का उपनाम संपादित करें</string>
+    <string name="native_otp_expired_title">भुगतान सत्र समाप्त हो गया</string>
 
     <!--    Text input fields string resources-->
     <string name="search_title">खोजें</string>
@@ -143,6 +144,7 @@
     <string name="avoid_back_button_in_upi_timer_info">कृपया लेन-देन प्रक्रिया पूरी होने तक बैक बटन का उपयोग करने से बचें</string>
     <string name="upi_timer_info">समय समाप्त होने से पहले अपना UPI ऐप खोलें और भुगतान की पुष्टि करें</string>
     <string name="card_ending_with">**** %1$s पर समाप्त होने वाला कार्ड</string>
+    <string name="native_otp_expired_desc">भुगतान जारी रखने के लिए कृपया सत्र पुनः आरंभ करें।</string>
 
     <!--    String resources with values-->
     <string name="duration_months_x">%1$s महीने x</string>
