@@ -8,6 +8,7 @@ import com.crossplatform.sdk.domain.model.SurchargeModel
 import com.crossplatform.sdk.fakes.FakeCallUIAnalyticsRepo
 import com.crossplatform.sdk.fakes.FakeCardScreenRepo
 import com.crossplatform.sdk.fakes.FakeFetchStatusRepo
+import com.crossplatform.sdk.fakes.FakeMainScreenRepo
 import com.crossplatform.sdk.fakes.FakeOtherPaymentMethodRepo
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,7 @@ import kotlin.test.assertTrue
 private const val VISA = "4111111111111111"
 private const val MASTERCARD = "5555555555554444"
 private const val AMEX = "378282246310005"
+private const val BAD_AMEX = "378282246310006"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CardChangeSurchargeTest {
@@ -65,11 +67,23 @@ class CardChangeSurchargeTest {
         )
     }
 
+    private fun holdReply(brand: String): CompletableDeferred<Unit> {
+        val gate = CompletableDeferred<Unit>()
+        repo.beforeCardDetailsReturns = { gate.await() }
+        reply(brand)
+        return gate
+    }
+
     private fun cardVm() =
         CardScreenViewModel(repo, FakeFetchStatusRepo(), FakeCallUIAnalyticsRepo())
 
     private fun emiVm() = EMIScreenViewModel(
         FakeOtherPaymentMethodRepo(), repo, FakeCallUIAnalyticsRepo(), FakeFetchStatusRepo()
+    )
+
+    private fun componentsVm() = BoxPayElementsViewModel(
+        FakeMainScreenRepo(), repo, FakeCallUIAnalyticsRepo(),
+        FakeFetchStatusRepo(), FakeOtherPaymentMethodRepo()
     )
 
     private fun amount() = CheckoutDetailsHandler.checkoutDetails.amount
@@ -94,19 +108,6 @@ class CardChangeSurchargeTest {
         vm.handleCardNumberChange("", false)
         assertEquals(100.0, amount())
         assertTrue(vm.appliedSurcharge.value.isEmpty())
-    }
-
-    @Test
-    fun lateReplyAfterClearingIsIgnored() {
-        val vm = cardVm()
-        val gate = CompletableDeferred<Unit>()
-        repo.beforeCardDetailsReturns = { gate.await() }
-        reply("VISA")
-        vm.handleCardNumberChange(VISA, false)
-        vm.handleCardNumberChange("4111", false)
-        gate.complete(Unit)
-        assertTrue(vm.appliedSurcharge.value.isEmpty())
-        assertEquals(100.0, amount())
     }
 
     @Test
@@ -149,14 +150,136 @@ class CardChangeSurchargeTest {
 
     @Test
     fun componentsFlowDropsTheOldSurcharge() {
-        val vm = BoxPayElementsViewModel(
-            com.crossplatform.sdk.fakes.FakeMainScreenRepo(), repo, FakeCallUIAnalyticsRepo(),
-            FakeFetchStatusRepo(), FakeOtherPaymentMethodRepo()
-        )
+        val vm = componentsVm()
         reply("VISA")
         vm.handleCardNumberChange(VISA, false)
         repo.getCardDetailsResult = ApiResponse.Error(message = "not found")
         vm.handleCardNumberChange(MASTERCARD, false)
         assertEquals(100.0, amount())
+    }
+
+    @Test
+    fun cardIgnoresALateReplyForARemovedCard() {
+        val vm = cardVm()
+        val gate = holdReply("VISA")
+        vm.handleCardNumberChange(VISA, false)
+        vm.handleCardNumberChange("4111", false)
+        gate.complete(Unit)
+        assertTrue(vm.appliedSurcharge.value.isEmpty())
+        assertEquals(100.0, amount())
+        assertFalse(vm.cardNumberError.value)
+        assertFalse(vm.cardValid.value)
+    }
+
+    @Test
+    fun cardEnablesPayWhenALateReplyArrives() {
+        val vm = cardVm()
+        vm.cardExpiryText.value = "1230"
+        vm.cardCvvText.value = "1234"
+        vm.cardHolderNameText.value = "Test User"
+        val gate = holdReply("AmericanExpress")
+        vm.handleCardNumberChange(AMEX, false)
+        assertFalse(vm.cardValid.value)
+        gate.complete(Unit)
+        assertFalse(vm.cardNumberError.value)
+        assertTrue(vm.cardValid.value)
+    }
+
+    @Test
+    fun cardShowsTheErrorWhenALateReplyArrives() {
+        val vm = cardVm()
+        val gate = holdReply("AmericanExpress")
+        vm.handleCardNumberChange(BAD_AMEX, false)
+        assertFalse(vm.cardNumberError.value)
+        gate.complete(Unit)
+        assertTrue(vm.cardNumberError.value)
+        assertFalse(vm.cardValid.value)
+    }
+
+    @Test
+    fun emiIgnoresALateReplyForARemovedCard() {
+        val vm = emiVm()
+        val gate = holdReply("VISA")
+        vm.handleCardNumberChange(VISA, false)
+        vm.handleCardNumberChange("4111", false)
+        gate.complete(Unit)
+        assertTrue(vm.appliedSurcharge.value.isEmpty())
+        assertEquals(100.0, amount())
+        assertFalse(vm.cardNumberError.value)
+        assertFalse(vm.cardValid.value)
+    }
+
+    @Test
+    fun emiEnablesPayWhenALateReplyArrives() {
+        val vm = emiVm()
+        vm.cardExpiryText.value = "1230"
+        vm.cardCvvText.value = "1234"
+        vm.cardHolderNameText.value = "Test User"
+        val gate = holdReply("AmericanExpress")
+        vm.handleCardNumberChange(AMEX, false)
+        assertFalse(vm.cardValid.value)
+        gate.complete(Unit)
+        assertFalse(vm.cardNumberError.value)
+        assertTrue(vm.cardValid.value)
+    }
+
+    @Test
+    fun emiShowsTheErrorWhenALateReplyArrives() {
+        val vm = emiVm()
+        val gate = holdReply("AmericanExpress")
+        vm.handleCardNumberChange(BAD_AMEX, false)
+        assertFalse(vm.cardNumberError.value)
+        gate.complete(Unit)
+        assertTrue(vm.cardNumberError.value)
+        assertFalse(vm.cardValid.value)
+    }
+
+    @Test
+    fun componentsIgnoresALateReplyForARemovedCard() {
+        val vm = componentsVm()
+        val gate = holdReply("VISA")
+        vm.handleCardNumberChange(VISA, false)
+        vm.handleCardNumberChange("4111", false)
+        gate.complete(Unit)
+        assertTrue(vm.appliedSurcharge.value.isEmpty())
+        assertEquals(100.0, amount())
+        assertFalse(vm.cardNumberError.value)
+        assertFalse(vm.cardValid.value)
+    }
+
+    @Test
+    fun componentsEnablesPayWhenALateReplyArrives() {
+        val vm = componentsVm()
+        vm.cardExpiryText.value = "1230"
+        vm.cardCvvText.value = "1234"
+        vm.cardHolderNameText.value = "Test User"
+        val gate = holdReply("AmericanExpress")
+        vm.handleCardNumberChange(AMEX, false)
+        assertFalse(vm.cardValid.value)
+        gate.complete(Unit)
+        assertFalse(vm.cardNumberError.value)
+        assertTrue(vm.cardValid.value)
+    }
+
+    @Test
+    fun componentsShowsTheErrorWhenALateReplyArrives() {
+        val vm = componentsVm()
+        val gate = holdReply("AmericanExpress")
+        vm.handleCardNumberChange(BAD_AMEX, false)
+        assertFalse(vm.cardNumberError.value)
+        gate.complete(Unit)
+        assertTrue(vm.cardNumberError.value)
+        assertFalse(vm.cardValid.value)
+    }
+
+    @Test
+    fun longNumberPastedIntoAnEmptyFieldIsNotCut() {
+        val long = "6200000000000000003" // 19 digits
+        repo.getCardDetailsResult = ApiResponse.Error(message = "not found")
+        listOf(
+            cardVm().also { it.handleCardNumberChange(long, false) }.cardNumberText.value,
+            emiVm().also { it.handleCardNumberChange(long, false) }.cardNumberText.value,
+            componentsVm().also { it.handleCardNumberChange(long, false) }.cardNumberText.value
+        ).forEach { assertEquals(long, it) }
     }
 }

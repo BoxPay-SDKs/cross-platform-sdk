@@ -69,10 +69,10 @@ class BoxPayElementsViewModelTest {
     }
 
     @Test
-    fun `handleCardNumberChange strips non-digits and caps at 16 digits`() {
+    fun `handleCardNumberChange strips non-digits and caps at 19 digits`() {
         viewModel.handleCardNumberChange("4111 1111-1111 11119999", isTestEnv = false)
 
-        assertEquals("4111111111111111", viewModel.cardNumberText.value)
+        assertEquals("4111111111111111999", viewModel.cardNumberText.value)
     }
 
     @Test

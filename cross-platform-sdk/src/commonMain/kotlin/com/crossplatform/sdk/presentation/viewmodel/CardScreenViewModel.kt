@@ -71,7 +71,7 @@ internal class CardScreenViewModel(
     var cardValid        =  mutableStateOf(false)
 
     var maxCvvLength        = mutableStateOf(3)
-    var maxCardNumberLength =  mutableStateOf(16)
+    var maxCardNumberLength =  mutableStateOf(19)
     var minCardNumberLength = mutableStateOf(16)
     var cardSelectedIcon    = mutableStateOf(Res.drawable.ic_card)
     var cardSelectedNetwork = mutableStateOf("")
@@ -202,7 +202,13 @@ internal class CardScreenViewModel(
             maxCvvLength.value     = 3
             resetCardNumberRules()
         }
-        cardNumberError.value = cleaned.isEmpty() || cardNumberText.value.startsWith("0") ||
+        refreshCardNumberState(isTestEnv)
+    }
+
+    // Keeps the field error and the Pay button in step with the number and its rules.
+    private fun refreshCardNumberState(isTestEnv: Boolean) {
+        val number = cardNumberText.value
+        cardNumberError.value = number.isEmpty() || number.startsWith("0") ||
                 (/*!isTestEnv &&*/ (!methodEnabled.value || !cardNumberValid.value))
         checkCardValid(isTestEnv)
     }
@@ -265,6 +271,8 @@ internal class CardScreenViewModel(
             else              -> { cardSelectedIcon.value = Res.drawable.ic_card;       maxCvvLength.value = 3; maxCardNumberLength.value = 16; minCardNumberLength.value = 16 }
         }
         validateCardNumber()
+        // The lookup can arrive late, after the number is already complete.
+        if (cardNumberText.value.isNotEmpty()) refreshCardNumberState(isTestEnv)
     }
 
     // --- Handle Expiry Change ---
