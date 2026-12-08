@@ -104,6 +104,7 @@ internal class CardScreenViewModel(
         viewModelScope.launch {
             when(val response = repo.getCardDetails(cardNumber)) {
                 is ApiResponse.Success -> {
+                    if (lastFetchedBin != null && cardNumber != lastFetchedBin) return@launch
                     val data = response.data
                     methodEnabled.value = data.methodEnabled
                     updateCardIcon(isTestEnv, data.paymentMethod.brand, data.paymentMethod.classification ?: "")
@@ -162,6 +163,9 @@ internal class CardScreenViewModel(
         cardNumberText.value = cleaned
 
         if (cleaned.isEmpty()) {
+            clearSurcharge()                 // new
+            cardNumberValid.value = true     // new
+            methodEnabled.value = true       // new
             cardSelectedIcon.value    = Res.drawable.ic_card
             maxCvvLength.value        = 3
             maxCardNumberLength.value = 19
@@ -177,6 +181,7 @@ internal class CardScreenViewModel(
         if (cleaned.length >= 9 && !cleaned.startsWith("0")) {
             val bin = cleaned.take(9)
             if (bin != lastFetchedBin) {
+                clearSurcharge()
                 lastFetchedBin = bin
                 fetchCardDetails(cardNumber = bin, isTestEnv)
             }
@@ -195,6 +200,13 @@ internal class CardScreenViewModel(
         }
         cardNumberError.value = cleaned.isEmpty() || cardNumberText.value.startsWith("0") ||
                 (/*!isTestEnv &&*/ (!methodEnabled.value || !cardNumberValid.value))
+    }
+
+    private fun clearSurcharge() {
+        if (appliedSurcharge.value.isNotEmpty()) {
+            CheckoutDetailsHandler.setAmount(amountBeforeSurcharge.value)
+            appliedSurcharge.value = emptyList()
+        }
     }
 
     // --- Update icon from API ---
@@ -218,6 +230,7 @@ internal class CardScreenViewModel(
 
                 methodMatches && networkMatches && classificationMatches
             }
+            println("=======applied surcharge ${appliedSurcharge.value}")
             val amountAfterSurcharge = appliedSurcharge.value.sumOf { it.amount } + amountBeforeSurcharge.value
 
             CheckoutDetailsHandler.setAmount(amountAfterSurcharge)
