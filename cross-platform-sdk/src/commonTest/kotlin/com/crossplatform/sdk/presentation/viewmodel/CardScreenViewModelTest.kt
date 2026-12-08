@@ -253,26 +253,24 @@ class CardScreenViewModelTest {
 
     // ── nativeOtpPageExpired -> /expire ────────────────────────────────────
 
-    @Test
-    fun `nativeOtpPageExpired records expiry and marks the session expired`() = runTest {
+    private fun expireResponse(status: String) = ApiResponse.Success(
+        PaymentMethodPostResponse(
+            transactionId = "txn_expire",
+            transactionTimestampLocale = "12 Aug 2026",
+            status = TransactionStatus(status = status, reason = "", reasonCode = ""),
+            paymentMethod = Method(type = "Card", brand = "VISA"),
+        ),
+        responseCode = 200,
+    )
+
+    private fun startPendingOtpTransaction() {
         CheckoutDetailsHandler.resetToDefault()
         CheckoutDetailsHandler.setStatusAndTransID(status = "REQUIRESACTION", transactionId = "txn_expire")
-        cardRepo.expireTransactionResult = ApiResponse.Success(
-            PaymentMethodPostResponse(
-                transactionId = "txn_expire",
-                transactionTimestampLocale = "12 Aug 2026",
-                status = TransactionStatus(status = "Expired", reason = "", reasonCode = ""),
-                paymentMethod = Method(type = "Card", brand = "VISA"),
-            ),
-            responseCode = 200,
-        )
+    }
 
-        viewModel.nativeOtpPageExpired()
-
-        assertEquals(1, cardRepo.expireCallCount)
-        assertEquals("txn_expire", cardRepo.lastExpireTransactionId)
-        // The expired sheet is shown; the session is not marked expired, the user pays again.
+    private fun assertOnlyExpiredSheetShown() {
         assertTrue(viewModel.showExpiredNativeOtpBottomSheet.value)
+        assertEquals("REQUIRESACTION", CheckoutDetailsHandler.transactionFlow.value.first)
         assertFalse(CheckoutDetailsHandler.isSessionExpiredFlow.value)
         assertFalse(CheckoutDetailsHandler.isPaymentFailedFlow.value)
         assertFalse(viewModel.isBoxPayAnimationVisible.value)
@@ -284,18 +282,53 @@ class CardScreenViewModelTest {
     }
 
     @Test
-    fun `nativeOtpPageExpired still calls expire once and turns the loader off when the call errors`() = runTest {
-        CheckoutDetailsHandler.resetToDefault()
-        CheckoutDetailsHandler.setStatusAndTransID(status = "REQUIRESACTION", transactionId = "txn_expire")
-        cardRepo.expireTransactionResult = ApiResponse.Error(message = "network down")
+    fun `nativeOtpPageExpired calls expire and shows the expired sheet`() = runTest {
+        startPendingOtpTransaction()
+        cardRepo.expireTransactionResult = expireResponse("Expired")
 
         viewModel.nativeOtpPageExpired()
 
         assertEquals(1, cardRepo.expireCallCount)
         assertEquals("txn_expire", cardRepo.lastExpireTransactionId)
-        assertFalse(viewModel.isBoxPayAnimationVisible.value)
-        // The response is ignored, so the sheet shows even when the call fails
+        assertOnlyExpiredSheetShown()
+    }
+
+    @Test
+    fun `nativeOtpPageExpired shows the expired sheet when the call errors`() = runTest {
+        startPendingOtpTransaction()
+        cardRepo.expireTransactionResult = ApiResponse.Error(message = "network down")
+
+        viewModel.nativeOtpPageExpired()
+
+        assertEquals(1, cardRepo.expireCallCount)
+        assertOnlyExpiredSheetShown()
+    }
+
+    // Documents the "response is ignored" design. Keep only if the backend confirms it is safe.
+    @Test
+    fun `nativeOtpPageExpired ignores the status in the expire response`() = runTest {
+        listOf("Success", "Processing", "Failed").forEach { status ->
+            startPendingOtpTransaction()
+            viewModel.showExpiredNativeOtpBottomSheet.value = false
+            cardRepo.expireTransactionResult = expireResponse(status)
+
+            viewModel.nativeOtpPageExpired()
+
+            assertOnlyExpiredSheetShown()
+        }
+    }
+
+    @Test
+    fun `expired sheet can be shown again after it is dismissed`() = runTest {
+        startPendingOtpTransaction()
+        cardRepo.expireTransactionResult = expireResponse("Expired")
+        viewModel.nativeOtpPageExpired()
+        viewModel.showExpiredNativeOtpBottomSheet.value = false
+
+        viewModel.nativeOtpPageExpired()
+
         assertTrue(viewModel.showExpiredNativeOtpBottomSheet.value)
+        assertEquals(2, cardRepo.expireCallCount)
     }
 
     @Test

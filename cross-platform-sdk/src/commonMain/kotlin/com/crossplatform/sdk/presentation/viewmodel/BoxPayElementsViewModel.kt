@@ -1201,10 +1201,10 @@ internal class BoxPayElementsViewModel (
     }
 
     fun nativeOtpPageExpired() {
+        val checkoutDetails = CheckoutDetailsHandler.checkoutDetails
+        showExpiredNativeOtpBottomSheet.value = true // not checking the response because technically this api should pass everytime and as the timer expired so need to initiate the new transaction.
         viewModelScope.launch {
-            val checkoutDetails = CheckoutDetailsHandler.checkoutDetails
             cardRepo.expireNativeOtpTransaction(checkoutDetails.transactionId)
-            showExpiredNativeOtpBottomSheet.value = true // not checking the response because technically this api should pass everytime and as the timer expired so need to initiate the new transaction.
         }
     }
 }
