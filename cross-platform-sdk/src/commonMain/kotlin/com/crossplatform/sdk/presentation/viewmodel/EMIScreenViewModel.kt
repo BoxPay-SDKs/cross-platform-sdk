@@ -287,15 +287,14 @@ internal class EMIScreenViewModel(
             maxCvvLength.value     = 3
             resetCardNumberRules()
         }
-        refreshCardNumberState(isTestEnv)
+        refreshCardNumberState()
     }
 
     // Keeps the field error and the Pay button in step with the number and its rules.
-    private fun refreshCardNumberState(isTestEnv: Boolean) {
+    private fun refreshCardNumberState() {
         val number = cardNumberText.value
         cardNumberError.value = number.isEmpty() || number.startsWith("0") ||
                 (/*!isTestEnv &&*/ (!methodEnabled.value || !cardNumberValid.value))
-        checkCardValid(isTestEnv)
     }
 
     private fun resetCardNumberRules() {
@@ -356,8 +355,6 @@ internal class EMIScreenViewModel(
             else              -> { cardSelectedIcon.value = Res.drawable.ic_card;       maxCvvLength.value = 3; maxCardNumberLength.value = 16; minCardNumberLength.value = 16 }
         }
         validateCardNumber()
-        // The lookup can arrive late, after the number is already complete.
-        if (cardNumberText.value.isNotEmpty()) refreshCardNumberState(isTestEnv)
     }
 
     // --- Handle Expiry Change ---
