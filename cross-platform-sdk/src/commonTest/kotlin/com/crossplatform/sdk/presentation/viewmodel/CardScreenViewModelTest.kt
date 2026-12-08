@@ -1,5 +1,6 @@
 package com.crossplatform.sdk.presentation.viewmodel
 
+import kotlinx.coroutines.CompletableDeferred
 import com.crossplatform.sdk.data.ApiResponse
 import com.crossplatform.sdk.data.model.Method
 import com.crossplatform.sdk.data.model.PaymentActions
@@ -316,6 +317,23 @@ class CardScreenViewModelTest {
 
             assertOnlyExpiredSheetShown()
         }
+    }
+
+    @Test
+    fun `expired sheet shows while the expire call is still pending`() = runTest {
+        startPendingOtpTransaction()
+        val gate = CompletableDeferred<Unit>()
+        cardRepo.expireGate = gate
+        cardRepo.expireTransactionResult = expireResponse("Expired")
+
+        viewModel.nativeOtpPageExpired()
+
+        assertFalse(gate.isCompleted)
+        assertEquals(1, cardRepo.expireCallCount)
+        assertTrue(viewModel.showExpiredNativeOtpBottomSheet.value)
+
+        gate.complete(Unit)
+        assertOnlyExpiredSheetShown()
     }
 
     @Test
