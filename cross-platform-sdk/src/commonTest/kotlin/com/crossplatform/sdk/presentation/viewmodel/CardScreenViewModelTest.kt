@@ -271,10 +271,16 @@ class CardScreenViewModelTest {
 
         assertEquals(1, cardRepo.expireCallCount)
         assertEquals("txn_expire", cardRepo.lastExpireTransactionId)
-        assertEquals("EXPIRED", CheckoutDetailsHandler.transactionFlow.value.first)
-        assertTrue(CheckoutDetailsHandler.isSessionExpiredFlow.value)
+        // The expired sheet is shown; the session is not marked expired, the user pays again.
+        assertTrue(viewModel.showExpiredNativeOtpBottomSheet.value)
+        assertFalse(CheckoutDetailsHandler.isSessionExpiredFlow.value)
         assertFalse(CheckoutDetailsHandler.isPaymentFailedFlow.value)
         assertFalse(viewModel.isBoxPayAnimationVisible.value)
+    }
+
+    @Test
+    fun `expired native otp sheet is hidden until the otp timer expires`() {
+        assertFalse(viewModel.showExpiredNativeOtpBottomSheet.value)
     }
 
     @Test
@@ -288,6 +294,8 @@ class CardScreenViewModelTest {
         assertEquals(1, cardRepo.expireCallCount)
         assertEquals("txn_expire", cardRepo.lastExpireTransactionId)
         assertFalse(viewModel.isBoxPayAnimationVisible.value)
+        // The response is ignored, so the sheet shows even when the call fails
+        assertTrue(viewModel.showExpiredNativeOtpBottomSheet.value)
     }
 
     @Test

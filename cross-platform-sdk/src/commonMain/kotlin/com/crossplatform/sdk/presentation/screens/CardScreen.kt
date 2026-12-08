@@ -90,7 +90,7 @@ internal fun CardScreen(
         skipPartiallyExpanded = true,
         confirmValueChange = { targetValue -> targetValue != SheetValue.Hidden }
     )
-    val nativeOtpSheetState = rememberModalBottomSheetState(
+    val expiredNativeOtpSheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true,
         confirmValueChange = { targetValue -> targetValue != SheetValue.Hidden }
     )
@@ -296,7 +296,7 @@ internal fun CardScreen(
 
     if(viewModel.showExpiredNativeOtpBottomSheet.value) {
         NativeOtpExpiredBottomSheet(
-            sheetState = nativeOtpSheetState,
+            sheetState = expiredNativeOtpSheetState,
             onClick = {
                 viewModel.showExpiredNativeOtpBottomSheet.value = false
             }

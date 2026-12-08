@@ -72,7 +72,7 @@ internal fun NativeOtpExpiredBottomSheet(
                     composition = composition,
                     iterations = 1
                 ),
-                contentDescription = "Lottie animation",
+                contentDescription = null, // decorative
                 modifier = Modifier.size(96.dp)
             )
 
@@ -93,7 +93,7 @@ internal fun NativeOtpExpiredBottomSheet(
                 fontFamily = LocalSDKFonts.current.primary,
                 fontWeight = FontWeight.Normal,
                 color      = LocalSDKColors.current.textSecondary,
-                textAlign  = TextAlign.Left,
+                textAlign  = TextAlign.Start,
                 lineHeight = 20.sp,
                 modifier   = Modifier.padding(top = 8.dp, bottom = 16.dp)
             )
