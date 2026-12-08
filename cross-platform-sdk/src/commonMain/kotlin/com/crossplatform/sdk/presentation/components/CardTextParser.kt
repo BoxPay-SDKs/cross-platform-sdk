@@ -27,7 +27,7 @@ internal object CardTextParser {
     private val numericOnlyLine = Regex("""^[\d \-]+$""")
     // Month may be split ("1 1") or use the letter O.
     private val slashDate =
-        Regex("""([0Oo]\s?[1-9]|1\s?[0-2])\s?/\s?(20\d{2}(?!\d)|\d{2})""")
+        Regex("""([0Oo]\s?[1-9]|1\s?[0-2])\s?/\s?(20\d{2}|\d{2})(?!\d)""")
     private val otherDate =
         Regex("""(?<![\dOo])([0Oo][1-9]|1[0-2])\s?[\-.]\s?(20\d{2}|\d{2})(?!\d)""")
     private val fullNumber =
@@ -219,7 +219,8 @@ internal class CardScanAggregator(
         }
 
         val number = confirmed ?: return null
-        if (month != null || confirmedAt!!.elapsedNow() >= expiryWait) {
+        val waited = confirmedAt?.elapsedNow() ?: Duration.ZERO
+        if (month != null || waited >= expiryWait) {
             finished = true
             return ScannedCard(number, month, year, name)
         }

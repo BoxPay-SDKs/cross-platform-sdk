@@ -102,9 +102,11 @@ internal class CardScreenViewModel(
 
     fun fetchCardDetails(cardNumber : String, isTestEnv: Boolean) {
         viewModelScope.launch {
-            when(val response = repo.getCardDetails(cardNumber)) {
+            val response = repo.getCardDetails(cardNumber)
+            // Ignore a reply for a card that is no longer in the field.
+            if (cardNumber != lastFetchedBin) return@launch
+            when(response) {
                 is ApiResponse.Success -> {
-                    if (lastFetchedBin != null && cardNumber != lastFetchedBin) return@launch
                     val data = response.data
                     methodEnabled.value = data.methodEnabled
                     updateCardIcon(isTestEnv, data.paymentMethod.brand, data.paymentMethod.classification ?: "")
@@ -159,47 +161,65 @@ internal class CardScreenViewModel(
     // --- Handle Card Number Change ---
     fun handleCardNumberChange(text: String, isTestEnv: Boolean) {
         // ← only store raw digits, no formatting
-        val cleaned = text.filter { it.isDigit() }.take(maxCardNumberLength.value)
+        val digits = text.filter { it.isDigit() }
+
+        // A different card replaced the old one: drop its limits before cutting the length.
+        val previousBin = lastFetchedBin
+        if (previousBin != null && !digits.startsWith(previousBin)) {
+            resetCardNumberRules()
+        }
+
+        val cleaned = digits.take(maxCardNumberLength.value)
         cardNumberText.value = cleaned
 
         if (cleaned.isEmpty()) {
-            clearSurcharge()                 // new
-            cardNumberValid.value = true     // new
-            methodEnabled.value = true       // new
-            cardSelectedIcon.value    = Res.drawable.ic_card
-            maxCvvLength.value        = 3
-            maxCardNumberLength.value = 19
-            lastFetchedBin            = null
+            clearSurcharge()
+            resetCardNumberRules()
+            cardSelectedIcon.value = Res.drawable.ic_card
+            maxCvvLength.value     = 3
+            lastFetchedBin         = null
+            checkCardValid(isTestEnv)
             return
         }
 
-        checkCardValid(isTestEnv)
+        validateCardNumber()
 
-        if (cleaned.length == maxCardNumberLength.value) {
-            cardNumberValid.value = isValidCardNumberByLuhn(cleaned)
-        }
         if (cleaned.length >= 9 && !cleaned.startsWith("0")) {
             val bin = cleaned.take(9)
             if (bin != lastFetchedBin) {
                 clearSurcharge()
+                methodEnabled.value = true
                 lastFetchedBin = bin
                 fetchCardDetails(cardNumber = bin, isTestEnv)
             }
         } else {
+            clearSurcharge()
             lastFetchedBin = null
         }
 
         if (cleaned.length < 9) {
-            cardSelectedIcon.value    = Res.drawable.ic_card
-            maxCvvLength.value        = 3
-            maxCardNumberLength.value = 19
-            if(appliedSurcharge.value.isNotEmpty()) {
-                CheckoutDetailsHandler.setAmount(amountBeforeSurcharge.value)
-            }
-            appliedSurcharge.value = emptyList()
+            cardSelectedIcon.value = Res.drawable.ic_card
+            maxCvvLength.value     = 3
+            resetCardNumberRules()
         }
         cardNumberError.value = cleaned.isEmpty() || cardNumberText.value.startsWith("0") ||
                 (/*!isTestEnv &&*/ (!methodEnabled.value || !cardNumberValid.value))
+        checkCardValid(isTestEnv)
+    }
+
+    private fun resetCardNumberRules() {
+        maxCardNumberLength.value = 19
+        minCardNumberLength.value = 16
+        cardNumberValid.value     = true
+        methodEnabled.value       = true
+    }
+
+    // Luhn check for any length the current card allows.
+    private fun validateCardNumber() {
+        val number = cardNumberText.value
+        if (number.length in minCardNumberLength.value..maxCardNumberLength.value) {
+            cardNumberValid.value = isValidCardNumberByLuhn(number)
+        }
     }
 
     private fun clearSurcharge() {
@@ -244,6 +264,7 @@ internal class CardScreenViewModel(
             "ChinaUnionPay"  -> { cardSelectedIcon.value = Res.drawable.ic_union_pay;  maxCvvLength.value = 3; maxCardNumberLength.value = 19; minCardNumberLength.value = 16 }
             else              -> { cardSelectedIcon.value = Res.drawable.ic_card;       maxCvvLength.value = 3; maxCardNumberLength.value = 16; minCardNumberLength.value = 16 }
         }
+        validateCardNumber()
     }
 
     // --- Handle Expiry Change ---
