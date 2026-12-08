@@ -230,7 +230,6 @@ internal class CardScreenViewModel(
 
                 methodMatches && networkMatches && classificationMatches
             }
-            println("=======applied surcharge ${appliedSurcharge.value}")
             val amountAfterSurcharge = appliedSurcharge.value.sumOf { it.amount } + amountBeforeSurcharge.value
 
             CheckoutDetailsHandler.setAmount(amountAfterSurcharge)

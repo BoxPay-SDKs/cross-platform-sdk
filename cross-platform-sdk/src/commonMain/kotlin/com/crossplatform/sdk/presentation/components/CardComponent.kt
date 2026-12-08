@@ -158,13 +158,11 @@ internal fun CardComponent(
 
     // Helper: fills card fields from any scan source (camera or NFC)
     fun fillFromScan(card: com.crossplatform.sdk.presentation.components.scanner.ScannedCard) {
-        println("======card dcetails $card")
         card.cardNumber?.let { handleCardNumberChange(it.take(maxCardNumberLength)) }
         val month = card.expiryMonth
         val year  = card.expiryYear
         if (month != null && year != null) handleExpiryChange(month + year)
         card.holderName?.let {
-            handleCardNumberChange("")
             handleCardHolderNameChange(it)
         }
     }
@@ -597,7 +595,7 @@ internal fun CardComponent(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 10.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(Color(0xFFEFF3FA))
+                    .background(LocalSDKColors.current.surfaceVariant)
                     .padding(vertical = 12.dp)
             ) {
                 appliedSurcharge.forEach { item ->

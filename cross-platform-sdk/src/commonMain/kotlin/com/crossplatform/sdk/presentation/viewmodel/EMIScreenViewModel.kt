@@ -315,8 +315,6 @@ internal class EMIScreenViewModel(
 
                 methodMatches && networkMatches && classificationMatches
             }
-            println("=======applied surcharge ${appliedSurcharge.value}")
-            println("=======total surcharge $surchargeList")
             val amountAfterSurcharge = appliedSurcharge.value.sumOf { it.amount } + amountBeforeSurcharge.value
 
             CheckoutDetailsHandler.setAmount(amountAfterSurcharge)
