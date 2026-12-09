@@ -541,8 +541,7 @@ internal fun MainScreen(
                             if(type.equals("upi", true)) {
                                 viewModel.postUpiCollectRequest(instrumentRef = instrument, type = "upi/collect", shopperVpa = display, surchargeList =  surchargeList)
                             } else {
-                                viewModel.postSavedCardRequest(instrument, false, isPaidUsingSwipeToPay = false
-                                )
+                                viewModel.postSavedCardRequest(instrument, false, isPaidUsingSwipeToPay = false)
                             }
 
                         },

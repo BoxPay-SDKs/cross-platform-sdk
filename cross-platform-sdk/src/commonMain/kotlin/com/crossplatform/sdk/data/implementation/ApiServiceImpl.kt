@@ -314,7 +314,7 @@ internal class ApiServiceImpl : ApiService {
         }
     }
 
-    override suspend fun savedCardPostRequest(instrumentRef: String, isSICheckboxClicked: Boolean?, isPaidUsingSwipeToPay : Boolean?): ApiResponse<PaymentMethodPostResponse> {
+    override suspend fun savedCardPostRequest(instrumentRef: String, isSICheckboxClicked: Boolean?, isPaidUsingSwipeToPay: Boolean): ApiResponse<PaymentMethodPostResponse> {
         val requestBody = SavedCardPostRequestBody(
             browserData = getBrowserData(),
             shopper = getShopperDetails(),
@@ -326,7 +326,7 @@ internal class ApiServiceImpl : ApiService {
                 )
             ),
             oneTimePayment = isSICheckboxClicked == false,
-            isPaidUsingSwipeToPay = isPaidUsingSwipeToPay
+            swipeToPay = isPaidUsingSwipeToPay
         )
         return executeWithResponse {
             client.post(urlString = "") {

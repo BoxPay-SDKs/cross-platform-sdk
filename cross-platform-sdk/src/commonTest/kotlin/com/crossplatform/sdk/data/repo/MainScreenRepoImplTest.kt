@@ -147,6 +147,28 @@ class MainScreenRepoImplTest {
     }
 
     @Test
+    fun `postSavedCardRequest forwards isPaidUsingSwipeToPay = true to the ApiService`() = runTest {
+        val fakeApi = FakeApiService().apply {
+            nextSavedCardPostResponse = ApiResponse.Success(postResponse(), responseCode = 200)
+        }
+
+        repo(fakeApi).postSavedCardRequest(instrumentRef = "ref_1", isSICheckboxChecked = false, isPaidUsingSwipeToPay = true)
+
+        assertEquals(true, fakeApi.lastSavedCardSwipeToPay)
+    }
+
+    @Test
+    fun `postSavedCardRequest defaults isPaidUsingSwipeToPay to false`() = runTest {
+        val fakeApi = FakeApiService().apply {
+            nextSavedCardPostResponse = ApiResponse.Success(postResponse(), responseCode = 200)
+        }
+
+        repo(fakeApi).postSavedCardRequest(instrumentRef = "ref_1", isSICheckboxChecked = false)
+
+        assertEquals(false, fakeApi.lastSavedCardSwipeToPay)
+    }
+
+    @Test
     fun `getSurcharge forwards amount and currencyCode`() = runTest {
         val fakeApi = FakeApiService().apply {
             nextSurcharge = ApiResponse.Success(

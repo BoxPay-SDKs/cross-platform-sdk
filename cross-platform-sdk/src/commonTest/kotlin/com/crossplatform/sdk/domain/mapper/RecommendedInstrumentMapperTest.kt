@@ -23,6 +23,13 @@ class RecommendedInstrumentMapperTest {
     )
 
     @Test
+    fun `brand is carried over from the recommended instrument`() {
+        val result = listOf(instrument()).toUiModel()
+
+        assertEquals("VISA", result.single().brand)
+    }
+
+    @Test
     fun `displayName prefers the card nickname over the raw display value`() {
         val result = listOf(instrument(cardNickName = "My Shopping Card", displayValue = "•••• 1111")).toUiModel()
 

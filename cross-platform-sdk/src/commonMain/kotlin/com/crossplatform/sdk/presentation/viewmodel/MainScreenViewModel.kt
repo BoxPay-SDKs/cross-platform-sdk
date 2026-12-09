@@ -585,7 +585,7 @@ internal class MainScreenViewModel(
         fetchStatusJob = null
     }
 
-    fun postSavedCardRequest(instrumentRef : String, isSICheckboxChecked : Boolean,isPaidUsingSwipeToPay : Boolean) {
+    fun postSavedCardRequest(instrumentRef : String, isSICheckboxChecked : Boolean, isPaidUsingSwipeToPay: Boolean = false) {
         cardSelectedNetwork.value = cardsRecommendedList.value.find { it.id == instrumentRef }?.brand ?: ""
         viewModelScope.launch {
             isBoxPayAnimationLoading.value = true
@@ -662,13 +662,9 @@ internal class MainScreenViewModel(
         isNativeOtpLoading.value = true
         isNativeOtpInvalid.value = false
         viewModelScope.launch {
-            val response = cardScreenRepo.resendOtp( CheckoutDetailsHandler.transactionFlow.value.second, isTestEnv)
+            // Result intentionally ignored: the OTP sheet stays open so the user can retry.
+            cardScreenRepo.resendOtp(CheckoutDetailsHandler.transactionFlow.value.second, isTestEnv)
             isNativeOtpLoading.value = false
-            when (response) {
-                else -> {
-                    // no op
-                }
-            }
         }
     }
     fun cancelNativeOtpTransaction() {

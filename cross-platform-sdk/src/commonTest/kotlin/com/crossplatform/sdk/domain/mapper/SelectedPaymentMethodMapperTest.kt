@@ -21,6 +21,13 @@ class SelectedPaymentMethodMapperTest {
     ) = PaymentMethod(id = id, type = type, brand = type, title = title, logoUrl = logoUrl, instrumentTypeValue = instrumentTypeValue)
 
     @Test
+    fun `brand is carried over from the payment method`() {
+        val result = listOf(paymentMethod(type = "Wallet")).toUiModel("Wallet")
+
+        assertEquals("Wallet", result.single().brand)
+    }
+
+    @Test
     fun `filters out methods whose type does not match case-insensitively`() {
         val methods = listOf(
             paymentMethod(type = "Wallet", title = "Google Pay"),

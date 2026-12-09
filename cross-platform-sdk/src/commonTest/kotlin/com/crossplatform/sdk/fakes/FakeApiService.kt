@@ -67,6 +67,7 @@ internal class FakeApiService : ApiService {
     var lastMethodsPostSurcharges: List<String>? = null
     var lastUpiIntentSurcharges: List<String>? = null
     var lastUpiCollectSurcharges: List<String>? = null
+    var lastSavedCardSwipeToPay: Boolean? = null
     var lastUpiQrSurcharges: List<String>? = null
     var lastDeleteSavedCardId: String? = null
     var lastDeleteSavedCardType: String? = null
@@ -197,8 +198,10 @@ internal class FakeApiService : ApiService {
 
     override suspend fun savedCardPostRequest(
         instrumentRef: String,
-        isSICheckboxClicked: Boolean?
+        isSICheckboxClicked: Boolean?,
+        isPaidUsingSwipeToPay: Boolean
     ): ApiResponse<PaymentMethodPostResponse> {
+        lastSavedCardSwipeToPay = isPaidUsingSwipeToPay
         callLog += "savedCardPostRequest($instrumentRef)"
         return require(nextSavedCardPostResponse, "nextSavedCardPostResponse")
     }

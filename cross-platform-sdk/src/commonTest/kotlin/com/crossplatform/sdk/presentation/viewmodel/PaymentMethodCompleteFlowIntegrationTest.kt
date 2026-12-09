@@ -237,7 +237,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     fun `upi intent - decodes the app redirect url and returning to the app after paying shows the success popup`() = runTest {
         val mainScreenRepo = FakeMainScreenRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
-        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo)
+        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo, FakeCardScreenRepo())
         receiveCheckoutToken()
         val deepLink = "upi://pay?pa=merchant@okhdfcbank&am=499.00&tr=txn_1"
         val encodedDeepLink = Base64.encode(deepLink.encodeToByteArray())
@@ -263,7 +263,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     fun `upi collect - a vpa request with no immediate action proceeds to the timer and a successful status poll shows the success popup`() = runTest {
         val mainScreenRepo = FakeMainScreenRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
-        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo)
+        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo, FakeCardScreenRepo())
         receiveCheckoutToken()
         mainScreenRepo.upiCollectResult = requiresActionResponse(action = null, brand = "UpiCollect")
 
@@ -287,7 +287,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     fun `upi collect - a failed status poll shows the failed popup with the resolved reason`() = runTest {
         val mainScreenRepo = FakeMainScreenRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
-        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo)
+        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo, FakeCardScreenRepo())
         receiveCheckoutToken()
         mainScreenRepo.upiCollectResult = requiresActionResponse(action = null, brand = "UpiCollect")
         viewModel.postUpiCollectRequest(shopperVpa = "jane@okhdfcbank", type = "upi/collect", surchargeList = null)
@@ -306,7 +306,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     fun `upi qr - a qrCode action renders the qr and immediately starts status polling which reports the payer's success back`() = runTest {
         val mainScreenRepo = FakeMainScreenRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
-        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo)
+        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo, FakeCardScreenRepo())
         receiveCheckoutToken()
         mainScreenRepo.upiQrResult = requiresActionResponse(qrAction(content = "upi://pay?pa=merchant@okaxis", expirySec = 300), brand = "UpiQr")
         // postUPIQrRequest's onOpenQr callback calls startFetchStatusPolling()
@@ -345,7 +345,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
         runTest(dispatcher) {
             val mainScreenRepo = FakeMainScreenRepo()
             val fetchStatusRepo = FakeFetchStatusRepo()
-            val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo)
+            val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo, FakeCardScreenRepo())
             receiveCheckoutToken()
             mainScreenRepo.upiQrResult = requiresActionResponse(qrAction(content = "upi://pay?pa=merchant@okaxis", expirySec = 300), brand = "UpiQr")
             // Still pending - not yet Success/Failed/Expired - is reported with a
@@ -380,7 +380,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     fun `saved card - instant approval with no challenge shows the success popup without ever opening a webview`() = runTest {
         val mainScreenRepo = FakeMainScreenRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
-        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo)
+        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo, FakeCardScreenRepo())
         receiveCheckoutToken()
         mainScreenRepo.savedCardPostResult = directTerminalResponse(status = "Success", brand = "MASTERCARD")
 
@@ -396,7 +396,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
     fun `saved card - a step-up 3DS challenge opens the webview and completing it shows the success popup`() = runTest {
         val mainScreenRepo = FakeMainScreenRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
-        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo)
+        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), FakeOtherPaymentMethodRepo(), FakeInstantOfferRepo(), fetchStatusRepo, FakeCardScreenRepo())
         receiveCheckoutToken()
         mainScreenRepo.savedCardPostResult = requiresActionResponse(htmlAction(), brand = "MASTERCARD")
 
@@ -418,7 +418,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
         val mainScreenRepo = FakeMainScreenRepo()
         val otherPaymentMethodRepo = FakeOtherPaymentMethodRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
-        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), otherPaymentMethodRepo, FakeInstantOfferRepo(), fetchStatusRepo)
+        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), otherPaymentMethodRepo, FakeInstantOfferRepo(), fetchStatusRepo, FakeCardScreenRepo())
         receiveCheckoutToken()
         otherPaymentMethodRepo.initiatePaymentResult = ApiResponse.Success(
             PaymentMethodPostResponse(
@@ -452,7 +452,7 @@ class PaymentMethodCompleteFlowIntegrationTest {
         val mainScreenRepo = FakeMainScreenRepo()
         val otherPaymentMethodRepo = FakeOtherPaymentMethodRepo()
         val fetchStatusRepo = FakeFetchStatusRepo()
-        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), otherPaymentMethodRepo, FakeInstantOfferRepo(), fetchStatusRepo)
+        val viewModel = MainScreenViewModel(mainScreenRepo, FakeCallUIAnalyticsRepo(), otherPaymentMethodRepo, FakeInstantOfferRepo(), fetchStatusRepo, FakeCardScreenRepo())
         receiveCheckoutToken()
         otherPaymentMethodRepo.initiatePaymentResult = requiresActionResponse(redirectAction("https://pay.example.com/googlepay-3ds"), brand = "GooglePay")
 

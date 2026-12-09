@@ -110,6 +110,7 @@ class AutoRefundCallSitesTest {
         FakeOtherPaymentMethodRepo(),
         FakeInstantOfferRepo(),
         fetchStatusRepo,
+        FakeCardScreenRepo(),
     )
 
     private fun elementsViewModel() = BoxPayElementsViewModel(

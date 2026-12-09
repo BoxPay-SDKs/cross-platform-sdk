@@ -7,6 +7,7 @@ import com.crossplatform.sdk.data.repo.MainScreenRepoImpl
 import com.crossplatform.sdk.data.repo.OtherPaymentMethodRepoImpl
 import com.crossplatform.sdk.fakes.FakeApiService
 import com.crossplatform.sdk.fakes.FakeCallUIAnalyticsRepo
+import com.crossplatform.sdk.fakes.FakeCardScreenRepo
 import com.crossplatform.sdk.fakes.FakeInstantOfferRepo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -71,7 +72,8 @@ class UpiPaymentRepoIntegrationTest {
             analyticsRepo          = FakeCallUIAnalyticsRepo(),
             otherPaymentMethodRepo = otherRepo,
             instantOfferRepo       = FakeInstantOfferRepo(),
-            fetchStatusRepo        = fetchStatusRepo
+            fetchStatusRepo        = fetchStatusRepo,
+            cardScreenRepo        = FakeCardScreenRepo()
         )
         payNowVm = PayNowScreenViewModel(
             repo            = otherRepo,

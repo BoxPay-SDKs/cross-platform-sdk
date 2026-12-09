@@ -8,6 +8,7 @@ import com.crossplatform.sdk.data.model.RemainingAttempt
 import com.crossplatform.sdk.domain.model.FailureOutcome
 import com.crossplatform.sdk.domain.model.TransactionStatusEnum
 import com.crossplatform.sdk.fakes.FakeCallUIAnalyticsRepo
+import com.crossplatform.sdk.fakes.FakeCardScreenRepo
 import com.crossplatform.sdk.fakes.FakeFetchStatusRepo
 import com.crossplatform.sdk.fakes.FakeInstantOfferRepo
 import com.crossplatform.sdk.fakes.FakeMainScreenRepo
@@ -50,12 +51,32 @@ class MainScreenViewModelTest {
         fetchStatusRepo = FakeFetchStatusRepo()
         // loadSession() would fire in init{} and fail fast (empty token) —
         // harmless here since these tests call other methods directly.
-        viewModel = MainScreenViewModel(mainScreenRepo, analyticsRepo, otherPaymentMethodRepo, instantOfferRepo, fetchStatusRepo)
+        viewModel = MainScreenViewModel(mainScreenRepo, analyticsRepo, otherPaymentMethodRepo, instantOfferRepo, fetchStatusRepo, FakeCardScreenRepo())
     }
 
     @AfterTest
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    // ── postSavedCardRequest: swipeToPay flag ────────────────────────────────
+
+    @Test
+    fun `postSavedCardRequest passes isPaidUsingSwipeToPay = true through to the repo`() = runTest {
+        mainScreenRepo.savedCardPostResult = ApiResponse.Error(message = "stop here")
+
+        viewModel.postSavedCardRequest("ref_1", isSICheckboxChecked = false, isPaidUsingSwipeToPay = true)
+
+        assertEquals(true, mainScreenRepo.lastSavedCardSwipeToPay)
+    }
+
+    @Test
+    fun `postSavedCardRequest defaults isPaidUsingSwipeToPay to false`() = runTest {
+        mainScreenRepo.savedCardPostResult = ApiResponse.Error(message = "stop here")
+
+        viewModel.postSavedCardRequest("ref_1", isSICheckboxChecked = false)
+
+        assertEquals(false, mainScreenRepo.lastSavedCardSwipeToPay)
     }
 
     // ── decodeBase64Url ──────────────────────────────────────────────────────
