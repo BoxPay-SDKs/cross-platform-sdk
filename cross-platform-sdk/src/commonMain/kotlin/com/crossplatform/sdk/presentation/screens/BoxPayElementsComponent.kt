@@ -28,6 +28,7 @@ import com.crossplatform.sdk.presentation.UiState
 import com.crossplatform.sdk.presentation.components.CvvInfoBottomSheet
 import com.crossplatform.sdk.presentation.components.KnowMoreBottomSheet
 import com.crossplatform.sdk.presentation.components.NativeOTPBottomSheet
+import com.crossplatform.sdk.presentation.components.NativeOtpExpiredBottomSheet
 import com.crossplatform.sdk.presentation.components.ShimmerView
 import com.crossplatform.sdk.presentation.components.ShowLoadingComponent
 import com.crossplatform.sdk.presentation.viewmodel.BoxPayElementsViewModel
@@ -222,6 +223,15 @@ internal fun BoxPayElementsComponent(
         )
     }
 
+    if(viewModel.showExpiredNativeOtpBottomSheet.value) {
+        NativeOtpExpiredBottomSheet(
+            sheetState = rememberModalBottomSheetState(),
+            onClick = {
+                viewModel.showExpiredNativeOtpBottomSheet.value = false
+            }
+        )
+    }
+
     if(showCancelModal.value) {
         CancelPaymentModal(
             onNoClick  = { showCancelModal.value = false },
@@ -234,47 +244,25 @@ internal fun BoxPayElementsComponent(
     }
 
     if (viewModel.showCvvInfo.value) {
-        ModalBottomSheet(
-            onDismissRequest   = {
-                viewModel.onWebViewDismissed()
-                CheckoutDetailsHandler.setIsWebViewVisible(false)
+        CvvInfoBottomSheet(
+            onClick = {
+                viewModel.showCvvInfo.value = !viewModel.showCvvInfo.value
             },
-            sheetState         = webViewSheetState,
-            dragHandle         = null,       // full height, no handle needed
-            containerColor     = LocalSDKColors.current.background,
-            modifier           = Modifier.fillMaxSize(),
-        ) {
-            CvvInfoBottomSheet(
-                onClick = {
-                    viewModel.showCvvInfo.value = !viewModel.showCvvInfo.value
-                },
-                buttonColor = buttonColor,
-                buttonTextColor = buttonTextColor,
-                borderRadius = ctaBorderRadius
-            )
-        }
+            buttonColor = buttonColor,
+            buttonTextColor = buttonTextColor,
+            borderRadius = ctaBorderRadius
+        )
     }
 
     if (viewModel.showKnowMoreDialog.value) {
-        ModalBottomSheet(
-            onDismissRequest   = {
-                viewModel.onWebViewDismissed()
-                CheckoutDetailsHandler.setIsWebViewVisible(false)
-            },
-            sheetState         = webViewSheetState,
-            dragHandle         = null,       // full height, no handle needed
-            containerColor     = LocalSDKColors.current.background,
-            modifier           = Modifier.fillMaxSize(),
-        ) {
-            KnowMoreBottomSheet(
-                buttonTextColor = buttonTextColor,
-                buttonColor = buttonColor,
-                ctaBorderRadius = ctaBorderRadius,
-                onDismiss = {
-                    viewModel.showKnowMoreDialog.value = false
-                }
-            )
-        }
+        KnowMoreBottomSheet(
+            buttonTextColor = buttonTextColor,
+            buttonColor = buttonColor,
+            ctaBorderRadius = ctaBorderRadius,
+            onDismiss = {
+                viewModel.showKnowMoreDialog.value = false
+            }
+        )
     }
 
     // ── UpiTimer bottom sheet ──────────────────────────────────────

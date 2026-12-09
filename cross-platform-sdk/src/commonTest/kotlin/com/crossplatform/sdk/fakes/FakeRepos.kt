@@ -1,5 +1,6 @@
 package com.crossplatform.sdk.fakes
 
+import kotlinx.coroutines.CompletableDeferred
 import com.crossplatform.sdk.data.ApiResponse
 import com.crossplatform.sdk.data.model.AnalyticsResponse
 import com.crossplatform.sdk.data.model.AppliedOfferResponse
@@ -38,6 +39,8 @@ internal class FakeCardScreenRepo : CardScreenRepo {
     var cancelTransactionResult: ApiResponse<PaymentMethodPostResponse> = ApiResponse.Loading
     var expireTransactionResult: ApiResponse<PaymentMethodPostResponse> = ApiResponse.Loading
     var expireCallCount: Int = 0
+    /** Set this to keep the expire call pending until the test completes it. */
+    var expireGate: CompletableDeferred<Unit>? = null
     var lastExpireTransactionId: String? = null
 
     var lastGetCardDetailsCardNumber: String? = null
@@ -85,6 +88,7 @@ internal class FakeCardScreenRepo : CardScreenRepo {
     ): ApiResponse<PaymentMethodPostResponse> {
         expireCallCount++
         lastExpireTransactionId = transactionId
+        expireGate?.await()
         return expireTransactionResult
     }
 }

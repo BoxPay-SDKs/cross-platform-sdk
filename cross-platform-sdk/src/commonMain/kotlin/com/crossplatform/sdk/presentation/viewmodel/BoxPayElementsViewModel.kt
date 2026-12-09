@@ -148,6 +148,7 @@ internal class BoxPayElementsViewModel (
     private val _uiState = MutableStateFlow<UiState<List<SelectedPaymentMethod>>>(UiState.Loading)
     val uiState : StateFlow<UiState<List<SelectedPaymentMethod>>> get() = _uiState
     private fun cardValidFlow(): Flow<Boolean> = snapshotFlow { cardValid.value }
+    val showExpiredNativeOtpBottomSheet = mutableStateOf(false)
 
 
 
@@ -1200,37 +1201,10 @@ internal class BoxPayElementsViewModel (
     }
 
     fun nativeOtpPageExpired() {
+        val checkoutDetails = CheckoutDetailsHandler.checkoutDetails
+        showExpiredNativeOtpBottomSheet.value = true // not checking the response because technically this api should pass everytime and as the timer expired so need to initiate the new transaction.
         viewModelScope.launch {
-            val checkoutDetails = CheckoutDetailsHandler.checkoutDetails
-            val response = cardRepo.expireNativeOtpTransaction(checkoutDetails.transactionId)
-            handlePaymentResponse(
-                response = response,
-                onSetPaymentUrl = {
-                    // no operation
-                },
-                onSetPaymentHtml = {
-                    // no operation
-                },
-                onNavigateToTimer = {
-                    // no operation
-                },
-                onOpenQr = {_, _ ->
-                    // no operation
-                },
-                onOpenUpiIntent = {_ ->
-                    // no operation
-                },
-                onSetNativeOtp = { _, _, _, _ ->
-                    // no op
-                },
-                errorMessage = CheckoutDetailsHandler.checkoutDetails.errorMessage,
-                setIsBoxPayAnimationVisible = {
-                    isBoxPayAnimationLoading.value = it
-                },
-                notifyComponentsHandler = {
-                    deliverPaymentResult()
-                }
-            )
+            cardRepo.expireNativeOtpTransaction(checkoutDetails.transactionId)
         }
     }
 }

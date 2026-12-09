@@ -41,6 +41,7 @@
     <string name="complete_your_payment_title">完成付款</string>
     <string name="saved_addresses_title">已保存的地址</string>
     <string name="edit_card_nickname_title">编辑卡片昵称</string>
+    <string name="native_otp_expired_title">支付会话已过期</string>
 
     <!--    Text input fields string resources-->
     <string name="search_title">搜索</string>
@@ -143,6 +144,7 @@
     <string name="avoid_back_button_in_upi_timer_info">在交易完成之前，请勿使用返回按钮</string>
     <string name="upi_timer_info">请在时间到期前打开您的 UPI 应用并确认付款</string>
     <string name="card_ending_with">尾号 **** %1$s 的卡片</string>
+    <string name="native_otp_expired_desc">请重新开始会话以继续付款。</string>
 
     <!--    String resources with values-->
     <string name="duration_months_x">%1$s 个月 x</string>

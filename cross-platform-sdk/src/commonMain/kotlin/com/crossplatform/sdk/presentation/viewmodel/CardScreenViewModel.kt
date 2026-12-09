@@ -89,6 +89,8 @@ internal class CardScreenViewModel(
     val maxOtpLength = mutableStateOf(0)
     val isNativeOtpLoading = mutableStateOf(false)
 
+    val showExpiredNativeOtpBottomSheet = mutableStateOf(false)
+
     private var fetchStatusJob: Job? = null
     private var lastFetchedBin: String? = null
 
@@ -554,36 +556,10 @@ internal class CardScreenViewModel(
     }
 
     fun nativeOtpPageExpired() {
+        val checkoutDetails = CheckoutDetailsHandler.checkoutDetails
+        showExpiredNativeOtpBottomSheet.value = true // not checking the response because technically this api should pass everytime and as the timer expired so need to initiate the new transaction.
         viewModelScope.launch {
-            isBoxPayAnimationVisible.value = true
-            val checkoutDetails = CheckoutDetailsHandler.checkoutDetails
-            val response = repo.expireNativeOtpTransaction(checkoutDetails.transactionId)
-            handlePaymentResponse(
-                response = response,
-                onSetPaymentUrl = {
-                    // no operation
-                },
-                onSetPaymentHtml = {
-                    // no operation
-                },
-                onNavigateToTimer = {
-                    // no operation
-                },
-                onOpenQr = {_, _ ->
-                    // no operation
-                },
-                onOpenUpiIntent = {_ ->
-                    // no operation
-                },
-                onSetNativeOtp = { _, _, _, _ ->
-                    // no op
-                },
-                errorMessage = CheckoutDetailsHandler.checkoutDetails.errorMessage,
-                setIsBoxPayAnimationVisible = {
-                    isBoxPayAnimationVisible.value = it
-                }
-            )
+            repo.expireNativeOtpTransaction(checkoutDetails.transactionId)
         }
     }
-
 }
