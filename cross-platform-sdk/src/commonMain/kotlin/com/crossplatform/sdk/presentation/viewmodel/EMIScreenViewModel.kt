@@ -307,7 +307,7 @@ internal class EMIScreenViewModel(
     // Luhn check for any length the current card allows.
     private fun validateCardNumber() {
         val number = cardNumberText.value
-        if (number.length in minCardNumberLength.value..maxCardNumberLength.value) {
+        if (number.length == maxCardNumberLength.value) {
             cardNumberValid.value = isValidCardNumberByLuhn(number)
         }
     }
@@ -354,7 +354,6 @@ internal class EMIScreenViewModel(
             "ChinaUnionPay"  -> { cardSelectedIcon.value = Res.drawable.ic_union_pay;  maxCvvLength.value = 3; maxCardNumberLength.value = 19; minCardNumberLength.value = 16 }
             else              -> { cardSelectedIcon.value = Res.drawable.ic_card;       maxCvvLength.value = 3; maxCardNumberLength.value = 16; minCardNumberLength.value = 16 }
         }
-        validateCardNumber()
     }
 
     // --- Handle Expiry Change ---
