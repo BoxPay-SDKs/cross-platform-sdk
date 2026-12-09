@@ -189,6 +189,7 @@ internal class FakeMainScreenRepo : MainScreenRepo {
     var lastEditedNickName: String? = null
     var lastEditedInstrumentRef: String? = null
     var lastUpiCollectVpa: String? = null
+    var lastSavedCardSwipeToPay: Boolean? = null
 
     override suspend fun getSessionDetails(): ApiResponse<SessionDetails> = sessionDetailsResult
 
@@ -214,8 +215,10 @@ internal class FakeMainScreenRepo : MainScreenRepo {
     override suspend fun fetchRecommendedInstruments(): ApiResponse<List<RecommendedInstrumentsResponse>> =
         recommendedInstrumentsResult
 
-    override suspend fun postSavedCardRequest(instrumentRef: String, isSICheckboxChecked: Boolean): ApiResponse<PaymentMethodPostResponse> =
-        savedCardPostResult
+    override suspend fun postSavedCardRequest(instrumentRef: String, isSICheckboxChecked: Boolean, isPaidUsingSwipeToPay: Boolean): ApiResponse<PaymentMethodPostResponse> {
+        lastSavedCardSwipeToPay = isPaidUsingSwipeToPay
+        return savedCardPostResult
+    }
 
     override suspend fun getSurcharge(amount: Double, currencyCode: String): ApiResponse<FetchSurchargeResponse> =
         surchargeResult

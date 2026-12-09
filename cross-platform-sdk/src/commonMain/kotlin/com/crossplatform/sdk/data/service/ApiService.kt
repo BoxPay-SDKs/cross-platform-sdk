@@ -95,7 +95,8 @@ internal interface ApiService {
 
     suspend fun savedCardPostRequest(
         instrumentRef: String,
-        isSICheckboxClicked: Boolean?
+        isSICheckboxClicked: Boolean?,
+        isPaidUsingSwipeToPay: Boolean = false
     ) : ApiResponse<PaymentMethodPostResponse>
 
     suspend fun getRecommendedInstruments() : ApiResponse<List<RecommendedInstrumentsResponse>>

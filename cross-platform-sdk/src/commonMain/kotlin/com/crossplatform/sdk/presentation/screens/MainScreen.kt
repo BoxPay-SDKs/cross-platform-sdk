@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -54,6 +55,7 @@ import com.crossplatform.sdk.presentation.components.ShowUpdateAmountBottomSheet
 import com.crossplatform.sdk.presentation.components.UPIComponent
 import com.crossplatform.sdk.presentation.getAffirmAddress
 import com.crossplatform.sdk.presentation.buildGooglePayLineItems
+import com.crossplatform.sdk.presentation.components.NativeOTPBottomSheet
 import com.crossplatform.sdk.presentation.isPresentInSurchargeModel
 import com.crossplatform.sdk.presentation.launchUpiIntent
 import com.crossplatform.sdk.presentation.rememberExpressCheckoutPaymentHandler
@@ -188,6 +190,13 @@ internal fun MainScreen(
     val isSavingNickName = remember { mutableStateOf(false) }
     val showNickNameSaveError = remember { mutableStateOf(false) }
     val editSavedCardSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { targetValue -> targetValue != SheetValue.Hidden }
+    )
+    val showCancelModal = remember {
+        mutableStateOf(false)
+    }
 
     when (screenState) {
         is UiState.Loading ->  ShimmerView(modifier = Modifier.fillMaxSize())
@@ -532,7 +541,7 @@ internal fun MainScreen(
                             if(type.equals("upi", true)) {
                                 viewModel.postUpiCollectRequest(instrumentRef = instrument, type = "upi/collect", shopperVpa = display, surchargeList =  surchargeList)
                             } else {
-                                viewModel.postSavedCardRequest(instrument, false)
+                                viewModel.postSavedCardRequest(instrument, false, isPaidUsingSwipeToPay = false)
                             }
 
                         },
@@ -774,7 +783,7 @@ internal fun MainScreen(
                                     screenName = "MainScreen",
                                     message = "Payment Category selected through saved card"
                                 )
-                                viewModel.postSavedCardRequest(instrumentRef = instrumentRef, isSICheckboxChecked = isSICheckboxChecked)
+                                viewModel.postSavedCardRequest(instrumentRef = instrumentRef, isSICheckboxChecked = isSICheckboxChecked, isPaidUsingSwipeToPay = false)
                             },
                             onClickAddCard = {
                                 viewModel.removeQRFromView()
@@ -1197,6 +1206,47 @@ internal fun MainScreen(
             onBackPress = {result ->
                 viewModel.callFetchStatus(result ?: "")
                 viewModel.setWebViewScreen(false)
+            }
+        )
+    }
+    if (viewModel.showNativeOtpBottomSheet.value) {
+        NativeOTPBottomSheet(
+            sheetState = sheetState,
+            onClickCancel = {
+                showCancelModal.value = true
+                viewModel.isNativeOtpInvalid.value = false
+            },
+            onClickProceed = {
+                viewModel.submitOtp(it, isTestEnv.value)
+            },
+            onClickResend = {
+                viewModel.resendOtp(isTestEnv.value)
+            },
+            cardBrand = viewModel.cardSelectedNetwork.value,
+            onClickUrl = {
+                viewModel.showNativeOtpBottomSheet.value = false
+                viewModel.setWebViewScreen(true)
+                viewModel.isNativeOtpInvalid.value = false
+            },
+            minOtpField = viewModel.minOtpLength.value,
+            maxOtpField = viewModel.maxOtpLength.value,
+            isOtpInvalid = viewModel.isNativeOtpInvalid.value,
+            isLoading = viewModel.isNativeOtpLoading.value,
+            onPageTimerExpired = {
+                showCancelModal.value = false
+                viewModel.showNativeOtpBottomSheet.value = false
+                viewModel.nativeOtpPageExpired()
+                viewModel.isNativeOtpInvalid.value = false
+            }
+        )
+    }
+    if(showCancelModal.value) {
+        CancelPaymentModal(
+            onNoClick  = { showCancelModal.value = false },
+            onYesClick = {
+                showCancelModal.value = false
+                viewModel.showNativeOtpBottomSheet.value = false
+                viewModel.cancelNativeOtpTransaction()
             }
         )
     }

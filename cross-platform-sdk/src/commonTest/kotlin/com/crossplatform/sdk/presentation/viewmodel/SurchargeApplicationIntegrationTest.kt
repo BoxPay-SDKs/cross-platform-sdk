@@ -6,6 +6,7 @@ import com.crossplatform.sdk.data.model.AppliedOfferResponse
 import com.crossplatform.sdk.data.model.FetchSurchargeResponse
 import com.crossplatform.sdk.domain.model.SurchargeModel
 import com.crossplatform.sdk.fakes.FakeCallUIAnalyticsRepo
+import com.crossplatform.sdk.fakes.FakeCardScreenRepo
 import com.crossplatform.sdk.fakes.FakeFetchStatusRepo
 import com.crossplatform.sdk.fakes.FakeInstantOfferRepo
 import com.crossplatform.sdk.fakes.FakeMainScreenRepo
@@ -69,6 +70,7 @@ class SurchargeApplicationIntegrationTest {
             otherPaymentMethodRepo = otherPaymentMethodRepo,
             instantOfferRepo = instantOfferRepo,
             fetchStatusRepo = FakeFetchStatusRepo(),
+            cardScreenRepo = FakeCardScreenRepo(),
         )
     }
 

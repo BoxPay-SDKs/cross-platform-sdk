@@ -8,5 +8,6 @@ internal data class SelectedPaymentMethod(
     val imageUrl: String,
     val instrumentType : String,
     val isLastUsed : Boolean?,
-    val isSelected : Boolean?
+    val isSelected : Boolean?,
+    val brand: String = ""
 )

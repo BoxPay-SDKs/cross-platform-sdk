@@ -19,6 +19,7 @@ import com.crossplatform.sdk.domain.model.MainScreenModel
 import com.crossplatform.sdk.domain.model.SelectedPaymentMethod
 import com.crossplatform.sdk.domain.model.TransactionStatusEnum
 import com.crossplatform.sdk.domain.repo.CallUIAnalyticsRepo
+import com.crossplatform.sdk.domain.repo.CardScreenRepo
 import com.crossplatform.sdk.domain.repo.FetchStatusRepo
 import com.crossplatform.sdk.domain.repo.InstantOfferRepo
 import com.crossplatform.sdk.domain.repo.MainScreenRepo
@@ -49,7 +50,8 @@ internal class MainScreenViewModel(
     private val analyticsRepo : CallUIAnalyticsRepo,
     private val otherPaymentMethodRepo: OtherPaymentMethodRepo,
     private val instantOfferRepo: InstantOfferRepo,
-    private val fetchStatusRepo: FetchStatusRepo
+    private val fetchStatusRepo: FetchStatusRepo,
+    private val cardScreenRepo: CardScreenRepo
 ): ViewModel() {
 
     private val _state = MutableStateFlow<UiState<MainScreenModel>>(UiState.Loading)
@@ -80,6 +82,13 @@ internal class MainScreenViewModel(
     val upiRecommendedList = mutableStateOf<List<SelectedPaymentMethod>>(emptyList())
     val cardsRecommendedList = mutableStateOf<List<SelectedPaymentMethod>>(emptyList())
     val appliedOffers = mutableStateOf<List<OfferItem>>(emptyList())
+
+    val showNativeOtpBottomSheet = mutableStateOf(false)
+    val isNativeOtpInvalid = mutableStateOf(false)
+    val minOtpLength = mutableStateOf(0)
+    val maxOtpLength = mutableStateOf(0)
+    val isNativeOtpLoading = mutableStateOf(false)
+    var cardSelectedNetwork = mutableStateOf("")
 
     val qrTimer = mutableStateOf(0)
     val qrImage = mutableStateOf("")
@@ -482,9 +491,21 @@ internal class MainScreenViewModel(
         }
     }
 
-    fun callUpiCollectFetchStatue(inquiryResult : String) {
+    fun callUpiCollectFetchStatue(inquiryResult : String, autoRefundOnPending : Boolean = false) {
         viewModelScope.launch {
             CheckoutDetailsHandler.setInquiryToken(inquiryResult)
+            if (autoRefundOnPending) {
+                fetchStatusWithAutoRefund(
+                    fetchStatusRepo = fetchStatusRepo,
+                    setIsBoxPayAnimationVisible = {
+                        stopFetchStatusPolling()
+                        isBoxPayAnimationLoading.value = it
+                    },
+                    onAutoRetry = {},
+                    isPollingFlow = true
+                )
+                return@launch
+            }
             val response = fetchStatusRepo.fetchStatus()
             handleUpiCollectFetchStatus(
                 response = response,
@@ -529,11 +550,11 @@ internal class MainScreenViewModel(
         }
     }
 
-    fun startFetchStatusPolling(inquiryResult: String) {
+    fun startFetchStatusPolling(inquiryResult: String, autoRefundOnPending: Boolean = false) {
         fetchStatusJob?.cancel()
         fetchStatusJob = viewModelScope.launch {
             while (isActive) {
-                callUpiCollectFetchStatue(inquiryResult)
+                callUpiCollectFetchStatue(inquiryResult, autoRefundOnPending)
                 delay(4000L)
             }
         }
@@ -564,7 +585,8 @@ internal class MainScreenViewModel(
         fetchStatusJob = null
     }
 
-    fun postSavedCardRequest(instrumentRef : String, isSICheckboxChecked : Boolean) {
+    fun postSavedCardRequest(instrumentRef : String, isSICheckboxChecked : Boolean, isPaidUsingSwipeToPay: Boolean = false) {
+        cardSelectedNetwork.value = cardsRecommendedList.value.find { it.id == instrumentRef }?.brand ?: ""
         viewModelScope.launch {
             isBoxPayAnimationLoading.value = true
             callUiAnalytics(
@@ -572,7 +594,7 @@ internal class MainScreenViewModel(
                 screenName = "MainScreenViewModel",
                 message = "Payment initiated though saved card method and function is postSavedCardRequest"
             )
-            val response = repo.postSavedCardRequest(instrumentRef = instrumentRef, isSICheckboxChecked = isSICheckboxChecked )
+            val response = repo.postSavedCardRequest(instrumentRef = instrumentRef, isSICheckboxChecked = isSICheckboxChecked, isPaidUsingSwipeToPay = isPaidUsingSwipeToPay )
             handlePaymentResponse(
                 response = response,
                 isCardPayment = true,
@@ -597,10 +619,94 @@ internal class MainScreenViewModel(
                 setIsBoxPayAnimationVisible = {
                     stopFetchStatusPolling()
                     isBoxPayAnimationLoading.value = it
+                },
+                onSetNativeOtp = { min, max, responseUrl, html ->
+                    minOtpLength.value = min
+                    maxOtpLength.value = max
+                    if(html.isBlank()) {
+                        setWebViewUrl.value = responseUrl
+                    } else {
+                        setWebViewHtml.value = html
+                    }
+                    showNativeOtpBottomSheet.value = true
+                    isBoxPayAnimationLoading.value = false
                 }
             )
         }
     }
+    fun submitOtp(otp : String,isTestEnv: Boolean) {
+        isNativeOtpInvalid.value = false
+        isNativeOtpLoading.value = true
+        viewModelScope.launch {
+            val response = cardScreenRepo.submitOtp(otp, CheckoutDetailsHandler.transactionFlow.value.second, isTestEnv)
+            when (response) {
+                is ApiResponse.Success -> {
+                    val data = response.data
+                    if(data.success) {
+                        showNativeOtpBottomSheet.value = false
+                        isBoxPayAnimationLoading.value = true
+                        startFetchStatusPolling("", autoRefundOnPending = true)
+                    } else {
+                        isNativeOtpInvalid.value = true
+                        isNativeOtpLoading.value = false
+                    }
+                }
+                else -> {
+                    isNativeOtpLoading.value = false
+                }
+            }
+        }
+    }
+
+    fun resendOtp(isTestEnv: Boolean) {
+        isNativeOtpLoading.value = true
+        isNativeOtpInvalid.value = false
+        viewModelScope.launch {
+            // Result intentionally ignored: the OTP sheet stays open so the user can retry.
+            cardScreenRepo.resendOtp(CheckoutDetailsHandler.transactionFlow.value.second, isTestEnv)
+            isNativeOtpLoading.value = false
+        }
+    }
+    fun cancelNativeOtpTransaction() {
+        viewModelScope.launch {
+            isBoxPayAnimationLoading.value = true
+            val checkoutDetails = CheckoutDetailsHandler.checkoutDetails
+            val response = cardScreenRepo.cancelNativeOtpTransaction(checkoutDetails.transactionId)
+            handlePaymentResponse(
+                response = response,
+                onSetPaymentUrl = {
+                    // no operation
+                },
+                onSetPaymentHtml = {
+                    // no operation
+                },
+                onNavigateToTimer = {
+                    // no operation
+                },
+                onOpenQr = {_, _ ->
+                    // no operation
+                },
+                onOpenUpiIntent = {_ ->
+                    // no operation
+                },
+                onSetNativeOtp = { _, _, _, _ ->
+                    // no op
+                },
+                errorMessage = CheckoutDetailsHandler.checkoutDetails.errorMessage,
+                setIsBoxPayAnimationVisible = {
+                    isBoxPayAnimationLoading.value = it
+                }
+            )
+        }
+    }
+
+    fun nativeOtpPageExpired() {
+        val checkoutDetails = CheckoutDetailsHandler.checkoutDetails
+        viewModelScope.launch {
+            cardScreenRepo.expireNativeOtpTransaction(checkoutDetails.transactionId)
+        }
+    }
+
     fun setWebViewScreen(boolean: Boolean) {
         showWebViewScreen.value = boolean
         CheckoutDetailsHandler.setIsWebViewVisible(boolean)

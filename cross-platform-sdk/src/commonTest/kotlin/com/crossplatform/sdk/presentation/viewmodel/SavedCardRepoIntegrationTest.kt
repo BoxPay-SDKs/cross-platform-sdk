@@ -6,9 +6,9 @@ import com.crossplatform.sdk.data.model.RecommendedInstrumentsResponse
 import com.crossplatform.sdk.data.repo.FetchStatusRepoImpl
 import com.crossplatform.sdk.data.repo.MainScreenRepoImpl
 import com.crossplatform.sdk.data.repo.OtherPaymentMethodRepoImpl
-import com.crossplatform.sdk.presentation.UiState
 import com.crossplatform.sdk.fakes.FakeApiService
 import com.crossplatform.sdk.fakes.FakeCallUIAnalyticsRepo
+import com.crossplatform.sdk.fakes.FakeCardScreenRepo
 import com.crossplatform.sdk.fakes.FakeInstantOfferRepo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,7 +23,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -73,7 +72,8 @@ class SavedCardRepoIntegrationTest {
             analyticsRepo          = FakeCallUIAnalyticsRepo(),
             otherPaymentMethodRepo = otherRepo,
             instantOfferRepo       = FakeInstantOfferRepo(),
-            fetchStatusRepo        = fetchStatusRepo
+            fetchStatusRepo        = fetchStatusRepo,
+            cardScreenRepo        = FakeCardScreenRepo()
         )
     }
 
@@ -165,6 +165,53 @@ class SavedCardRepoIntegrationTest {
         )
 
         assertTrue(viewModel.showWebViewScreen.value || api.callLog.any { it.contains("savedCardPostRequest") })
+    }
+
+    @Test
+    fun `postSavedCardRequest sends swipeToPay = true when paid via the swipe flow`() = runTest {
+        api.nextSavedCardPostResponse = ApiResponse.Success(
+            buildRequiresActionResponse(actionType = "html", htmlContent = "<html>3DS</html>"),
+            responseCode = 200
+        )
+
+        viewModel.postSavedCardRequest(
+            instrumentRef = "ref_swipe",
+            isSICheckboxChecked = false,
+            isPaidUsingSwipeToPay = true
+        )
+
+        assertEquals(true, api.lastSavedCardSwipeToPay)
+    }
+
+    @Test
+    fun `postSavedCardRequest sends swipeToPay = false for a normal saved-card payment`() = runTest {
+        api.nextSavedCardPostResponse = ApiResponse.Success(
+            buildRequiresActionResponse(actionType = "html", htmlContent = "<html>3DS</html>"),
+            responseCode = 200
+        )
+
+        viewModel.postSavedCardRequest(instrumentRef = "ref_normal", isSICheckboxChecked = false)
+
+        assertEquals(false, api.lastSavedCardSwipeToPay)
+    }
+
+    @Test
+    fun `BoxPayElementsViewModel saved-card payment never marks the request as swipe to pay`() = runTest {
+        api.nextSavedCardPostResponse = ApiResponse.Success(
+            buildRequiresActionResponse(actionType = "html", htmlContent = "<html>3DS</html>"),
+            responseCode = 200
+        )
+        val elementsVm = BoxPayElementsViewModel(
+            repo = mainRepo,
+            analyticsRepo = FakeCallUIAnalyticsRepo(),
+            otherPaymentMethodRepo = otherRepo,
+            cardRepo = FakeCardScreenRepo(),
+            fetchStatusRepo = fetchStatusRepo
+        )
+
+        elementsVm.postSavedCardRequest(instrumentRef = "ref_elements", isSICheckboxChecked = false)
+
+        assertEquals(false, api.lastSavedCardSwipeToPay)
     }
 
     @Test

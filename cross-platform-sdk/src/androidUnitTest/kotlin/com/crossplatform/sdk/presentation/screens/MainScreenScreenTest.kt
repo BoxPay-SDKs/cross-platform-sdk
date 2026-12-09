@@ -27,6 +27,7 @@ import com.crossplatform.sdk.data.model.RecommendedInstrumentsResponse
 import com.crossplatform.sdk.data.model.SessionDetails
 import com.crossplatform.sdk.data.model.Shopper
 import com.crossplatform.sdk.fakes.FakeCallUIAnalyticsRepo
+import com.crossplatform.sdk.fakes.FakeCardScreenRepo
 import com.crossplatform.sdk.fakes.FakeInstantOfferRepo
 import com.crossplatform.sdk.fakes.FakeMainScreenRepo
 import com.crossplatform.sdk.fakes.FakeOtherPaymentMethodRepo
@@ -108,6 +109,7 @@ class MainScreenScreenTest {
         otherPaymentMethodRepo = otherPaymentMethodRepo,
         instantOfferRepo = instantOfferRepo,
         fetchStatusRepo = fetchStatusRepo,
+        cardScreenRepo = FakeCardScreenRepo(),
     )
 
     /** Same call `BoxPayCommonCheckout` makes before ever rendering [AppNavHost]. */

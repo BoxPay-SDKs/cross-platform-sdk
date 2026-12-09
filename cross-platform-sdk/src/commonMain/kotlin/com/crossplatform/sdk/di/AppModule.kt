@@ -54,7 +54,7 @@ internal val appModule = module {
     factory { FetchStatusRepoImpl(apiService = get()) }
 
     // ✅ ViewModels
-    viewModel { MainScreenViewModel(repo = get(), analyticsRepo = get(), otherPaymentMethodRepo = get(), instantOfferRepo = get(), fetchStatusRepo = get()) }
+    viewModel { MainScreenViewModel(repo = get(), analyticsRepo = get(), otherPaymentMethodRepo = get(), instantOfferRepo = get(), fetchStatusRepo = get(), cardScreenRepo = get()) }
     viewModel { BoxPayElementsViewModel(repo = get(), analyticsRepo = get(), otherPaymentMethodRepo = get(), cardRepo = get(), fetchStatusRepo = get()) }
     viewModel { InstantOfferViewModel(repo = get(),analyticsRepo = get()) }
     viewModel { AddressScreenViewModel(repo = get(), analyticsRepo = get()) }

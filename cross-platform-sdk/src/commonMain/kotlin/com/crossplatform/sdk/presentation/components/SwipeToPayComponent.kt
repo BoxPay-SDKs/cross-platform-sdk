@@ -363,7 +363,7 @@ internal fun SwipeToPayButtonComponent(
                 )
                 append(
                     AnnotatedString(
-                        text = formatAmount(amount),
+                        text = " ${formatAmount(amount)}",
                         spanStyle = SpanStyle(
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,

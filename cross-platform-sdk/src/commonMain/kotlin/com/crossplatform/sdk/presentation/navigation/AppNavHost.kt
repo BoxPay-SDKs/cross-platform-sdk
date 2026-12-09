@@ -520,7 +520,8 @@ internal fun AppNavHost(
                     } else {
                         viewModel.postSavedCardRequest(
                             instrumentRef = firstInstrument.instrumentType,
-                            isSICheckboxChecked = false
+                            isSICheckboxChecked = false,
+                            isPaidUsingSwipeToPay = true
                         )
                     }
                 },

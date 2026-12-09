@@ -20,7 +20,8 @@ internal fun List<PaymentMethod>.toUiModel(type: String): List<SelectedPaymentMe
                 imageUrl = item.logoUrl ?: "",
                 instrumentType = item.instrumentTypeValue ?: "",
                 isLastUsed = false,
-                isSelected = false
+                isSelected = false,
+                brand = item.brand
             )
         }
         .sortedBy { it.displayName.lowercase() }

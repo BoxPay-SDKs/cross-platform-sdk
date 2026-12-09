@@ -10,6 +10,7 @@ import com.crossplatform.sdk.domain.model.TransactionStatusEnum
 import com.crossplatform.sdk.presentation.UiState
 import com.crossplatform.sdk.fakes.FakeApiService
 import com.crossplatform.sdk.fakes.FakeCallUIAnalyticsRepo
+import com.crossplatform.sdk.fakes.FakeCardScreenRepo
 import com.crossplatform.sdk.fakes.FakeFetchStatusRepo
 import com.crossplatform.sdk.fakes.FakeInstantOfferRepo
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +59,8 @@ class SessionLoadingRepoIntegrationTest {
             analyticsRepo         = FakeCallUIAnalyticsRepo(),
             otherPaymentMethodRepo = otherRepo,
             instantOfferRepo      = FakeInstantOfferRepo(),
-            fetchStatusRepo       = FakeFetchStatusRepo()
+            fetchStatusRepo       = FakeFetchStatusRepo(),
+            cardScreenRepo       = FakeCardScreenRepo()
         )
 
         CheckoutDetailsHandler.setCheckoutToken(
