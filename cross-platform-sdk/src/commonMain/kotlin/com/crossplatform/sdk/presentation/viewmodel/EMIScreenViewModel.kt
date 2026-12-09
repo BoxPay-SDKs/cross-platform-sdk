@@ -29,6 +29,7 @@ import crossplatformsdk.cross_platform_sdk.generated.resources.ic_diners
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_maestro
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_masterCard
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_rupay
+import crossplatformsdk.cross_platform_sdk.generated.resources.ic_union_pay
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_visa
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,6 +59,7 @@ internal class EMIScreenViewModel(
     val searchText = mutableStateOf("")
     val selectedFilter = mutableStateOf("")
     var cardSelectedNetwork = mutableStateOf("")
+    private var lastFetchedBin: String? = null
 
     val selectedOthers = mutableStateOf<String?>(null)
     val selectedBank = mutableStateOf(null as Bank?)
@@ -180,6 +182,7 @@ internal class EMIScreenViewModel(
 
     var maxCvvLength        = mutableStateOf(3)
     var maxCardNumberLength =  mutableStateOf(19)
+    var minCardNumberLength = mutableStateOf(16)
     var cardSelectedIcon    = mutableStateOf(Res.drawable.ic_card)
 
 
@@ -196,7 +199,10 @@ internal class EMIScreenViewModel(
 
     fun fetchCardDetails(cardNumber : String, isTestEnv: Boolean) {
         viewModelScope.launch {
-            when(val response = cardScreenRepo.getCardDetails(cardNumber)) {
+            val response = cardScreenRepo.getCardDetails(cardNumber)
+            // Ignore a reply for a card that is no longer in the field.
+            if (cardNumber != lastFetchedBin) return@launch
+            when(response) {
                 is ApiResponse.Success<*> -> {
                     val data = response.data as FetchCardDetails
                     updateCardIcon(isTestEnv, data.paymentMethod.brand,data.paymentMethod.classification ?: "")
@@ -227,10 +233,10 @@ internal class EMIScreenViewModel(
 
     // --- Card Validity Check ---
     fun checkCardValid(isTestEnv : Boolean) {
-        val numberLen = if (maxCardNumberLength.value == 19) 16 else 15
         val baseValid =
             !cardNumberError.value && !cardExpiryError.value && !cardCvvError.value && !cardHolderNameError.value &&
-                    (cardNumberText.value.replace(" ", "").length == numberLen || isTestEnv) &&
+                    (cardNumberText.value.replace(" ", "").length in minCardNumberLength.value..maxCardNumberLength.value || isTestEnv) &&
+                    !cardNumberText.value.startsWith('0') &&
                     cardExpiryText.value.length == 4 &&
                     cardCvvText.value.length == maxCvvLength.value &&
                     cardHolderNameText.value.isNotEmpty()
@@ -240,33 +246,75 @@ internal class EMIScreenViewModel(
     // --- Handle Card Number Change ---
     fun handleCardNumberChange(text: String, isTestEnv: Boolean) {
         // ← only store raw digits, no formatting
-        val cleaned = text.filter { it.isDigit() }.take(16)
+        val digits = text.filter { it.isDigit() }
+
+        // A different card replaced the old one: drop its limits before cutting the length.
+        val previousBin = lastFetchedBin
+        if (previousBin != null && !digits.startsWith(previousBin)) {
+            resetCardNumberRules()
+        }
+
+        val cleaned = digits.take(maxCardNumberLength.value)
         cardNumberText.value = cleaned
 
         if (cleaned.isEmpty()) {
-            cardSelectedIcon.value    = Res.drawable.ic_card
-            maxCvvLength.value        = 3
-            maxCardNumberLength.value = 19
+            clearSurcharge()
+            resetCardNumberRules()
+            cardSelectedIcon.value = Res.drawable.ic_card
+            maxCvvLength.value     = 3
+            lastFetchedBin         = null
+            checkCardValid(isTestEnv)
             return
         }
 
-        checkCardValid(isTestEnv)
+        validateCardNumber()
 
-        if (cleaned.length == 16 || (cleaned.length == 15 && maxCardNumberLength.value == 15)) {
-            cardNumberValid.value = isValidCardNumberByLuhn(cleaned)
-        }
-
-        if (cleaned.length == 9) {
-            fetchCardDetails(cardNumber = cleaned.take(9), isTestEnv)
+        if (cleaned.length >= 9 && !cleaned.startsWith("0")) {
+            val bin = cleaned.take(9)
+            if (bin != lastFetchedBin) {
+                clearSurcharge()
+                methodEnabled.value = true
+                lastFetchedBin = bin
+                fetchCardDetails(cardNumber = bin, isTestEnv)
+            }
+        } else {
+            clearSurcharge()
+            lastFetchedBin = null
         }
 
         if (cleaned.length < 9) {
-            cardSelectedIcon.value    = Res.drawable.ic_card
-            maxCvvLength.value        = 3
-            maxCardNumberLength.value = 19
-            if(appliedSurcharge.value.isNotEmpty()) {
-                CheckoutDetailsHandler.setAmount(amountBeforeSurcharge.value)
-            }
+            cardSelectedIcon.value = Res.drawable.ic_card
+            maxCvvLength.value     = 3
+            resetCardNumberRules()
+        }
+        refreshCardNumberState()
+    }
+
+    // Keeps the field error and the Pay button in step with the number and its rules.
+    private fun refreshCardNumberState() {
+        val number = cardNumberText.value
+        cardNumberError.value = number.isEmpty() || number.startsWith("0") ||
+                (/*!isTestEnv &&*/ (!methodEnabled.value || !cardNumberValid.value))
+    }
+
+    private fun resetCardNumberRules() {
+        maxCardNumberLength.value = 19
+        minCardNumberLength.value = 16
+        cardNumberValid.value     = true
+        methodEnabled.value       = true
+    }
+
+    // Luhn check for any length the current card allows.
+    private fun validateCardNumber() {
+        val number = cardNumberText.value
+        if (number.length == maxCardNumberLength.value) {
+            cardNumberValid.value = isValidCardNumberByLuhn(number)
+        }
+    }
+
+    private fun clearSurcharge() {
+        if (appliedSurcharge.value.isNotEmpty()) {
+            CheckoutDetailsHandler.setAmount(amountBeforeSurcharge.value)
             appliedSurcharge.value = emptyList()
         }
     }
@@ -297,13 +345,14 @@ internal class EMIScreenViewModel(
             CheckoutDetailsHandler.setAmount(amountAfterSurcharge)
         }
         when (brand) {
-            "VISA"            -> { cardSelectedIcon.value = Res.drawable.ic_visa;       maxCvvLength.value = 3; maxCardNumberLength.value = 19 }
-            "Mastercard"      -> { cardSelectedIcon.value = Res.drawable.ic_masterCard; maxCvvLength.value = 3; maxCardNumberLength.value = 19 }
-            "RUPAY"           -> { cardSelectedIcon.value = Res.drawable.ic_rupay;      maxCvvLength.value = 3; maxCardNumberLength.value = 19 }
-            "AmericanExpress" -> { cardSelectedIcon.value = Res.drawable.ic_amex;       maxCvvLength.value = 4; maxCardNumberLength.value = if (isTestEnv) 19 else 18 }
-            "Maestro"         -> { cardSelectedIcon.value = Res.drawable.ic_maestro;    maxCvvLength.value = 3; maxCardNumberLength.value = 19 }
-            "Diners"         -> { cardSelectedIcon.value = Res.drawable.ic_diners;    maxCvvLength.value = 3; maxCardNumberLength.value = 19 }
-            else              -> { cardSelectedIcon.value = Res.drawable.ic_card;       maxCvvLength.value = 3; maxCardNumberLength.value = 19 }
+            "VISA"            -> { cardSelectedIcon.value = Res.drawable.ic_visa;       maxCvvLength.value = 3; maxCardNumberLength.value = 16; minCardNumberLength.value = 16 }
+            "Mastercard"      -> { cardSelectedIcon.value = Res.drawable.ic_masterCard; maxCvvLength.value = 3; maxCardNumberLength.value = 16; minCardNumberLength.value = 16 }
+            "RUPAY"           -> { cardSelectedIcon.value = Res.drawable.ic_rupay;      maxCvvLength.value = 3; maxCardNumberLength.value = 16; minCardNumberLength.value = 16 }
+            "AmericanExpress" -> { cardSelectedIcon.value = Res.drawable.ic_amex;       maxCvvLength.value = 4; maxCardNumberLength.value = if (isTestEnv) 16 else 15; minCardNumberLength.value = if(isTestEnv) 16 else 15}
+            "Maestro"         -> { cardSelectedIcon.value = Res.drawable.ic_maestro;    maxCvvLength.value = 3; maxCardNumberLength.value = 19; minCardNumberLength.value = 12 }
+            "Diners"         -> { cardSelectedIcon.value = Res.drawable.ic_diners;    maxCvvLength.value = 3; maxCardNumberLength.value = 16; minCardNumberLength.value = 16 }
+            "ChinaUnionPay"  -> { cardSelectedIcon.value = Res.drawable.ic_union_pay;  maxCvvLength.value = 3; maxCardNumberLength.value = 19; minCardNumberLength.value = 16 }
+            else              -> { cardSelectedIcon.value = Res.drawable.ic_card;       maxCvvLength.value = 3; maxCardNumberLength.value = 16; minCardNumberLength.value = 16 }
         }
     }
 

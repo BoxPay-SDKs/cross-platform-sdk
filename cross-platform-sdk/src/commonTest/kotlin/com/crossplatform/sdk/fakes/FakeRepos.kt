@@ -44,12 +44,15 @@ internal class FakeCardScreenRepo : CardScreenRepo {
     var lastExpireTransactionId: String? = null
 
     var lastGetCardDetailsCardNumber: String? = null
+    var beforeCardDetailsReturns: (suspend () -> Unit)? = null
     var lastPostCardDetailsSurcharges: List<String>? = null
     var postCardDetailsCallCount: Int = 0
 
     override suspend fun getCardDetails(cardNumber: String): ApiResponse<FetchCardDetails> {
         lastGetCardDetailsCardNumber = cardNumber
-        return getCardDetailsResult
+        val result = getCardDetailsResult
+        beforeCardDetailsReturns?.invoke()   // lets a test delay a reply
+        return result
     }
 
     override suspend fun postCardDetails(

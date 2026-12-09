@@ -1,5 +1,9 @@
 package com.crossplatform.sdk.presentation.components.scanner
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 /**
  * Result of a scan. Every field is optional because OCR may only read part of the card.
  * cardNumber is digits only; expiryMonth is "01".."12"; expiryYear is two digits.
@@ -21,7 +25,14 @@ internal object CardTextParser {
 
     private val numberRun = Regex("""\d(?:[ \-]?\d){11,18}""")
     private val numericOnlyLine = Regex("""^[\d \-]+$""")
-    private val expiryRegex = Regex("""\b(0[1-9]|1[0-2])\s?[/\-.]\s?(\d{4}|\d{2})\b""")
+    // Month may be split ("1 1") or use the letter O.
+    private val slashDate =
+        Regex("""([0Oo]\s?[1-9]|1\s?[0-2])\s?/\s?(20\d{2}|\d{2})(?!\d)""")
+    private val otherDate =
+        Regex("""(?<![\dOo])([0Oo][1-9]|1[0-2])\s?[\-.]\s?(20\d{2}|\d{2})(?!\d)""")
+    private val fullNumber =
+        Regex("""(?:\d{4}[ \-]?){3}\d{4}|\d{4}[ \-]?\d{6}[ \-]?\d{5}""")
+    private val shortNumberLine = Regex("""^[\d OoQDIl|SB\-]{3,}$""")
     private val nameShape = Regex("""^[A-Za-z][A-Za-z .'\-]{4,28}$""")
 
     private val nameStopWords = setOf(
@@ -56,13 +67,17 @@ internal object CardTextParser {
         // between (a bank caption, a stray misread character, part of a logo) rather than
         // bailing the moment one shows up. A run only breaks when two numeric lines are too far
         // apart in the frame to plausibly be the same printed number.
-        val numericIndices = lines.indices.filter { numericOnlyLine.matches(lines[it]) }
+        // Fix letter/digit mix-ups in short lines too (stacked 4-digit groups).
+        val fixed = lines.map { line ->
+            if (shortNumberLine.matches(line) && line.count { it.isDigit() } >= 2) fixLookalikes(line) else line
+        }
+        val numericIndices = fixed.indices.filter { numericOnlyLine.matches(fixed[it]) }
         for (start in numericIndices.indices) {
-            var joined = lines[numericIndices[start]]
+            var joined = fixed[numericIndices[start]]
             extractNumber(joined)?.let { return it to numericIndices[start] }
             for (end in (start + 1) until numericIndices.size) {
                 if (numericIndices[end] - numericIndices[end - 1] > 3) break
-                joined += " " + lines[numericIndices[end]]
+                joined += " " + fixed[numericIndices[end]]
                 extractNumber(joined)?.let { return it to numericIndices[end] }
             }
         }
@@ -91,7 +106,11 @@ internal object CardTextParser {
     /** In lines that are clearly a card number, fix the usual OCR letter/digit mix-ups. */
     private fun fixOcrDigits(line: String): String {
         if (line.count { it.isDigit() } < 10) return line
-        return line.map {
+        return fixLookalikes(line)
+    }
+
+    private fun fixLookalikes(line: String): String =
+        line.map {
             when (it) {
                 'O', 'o', 'Q', 'D' -> '0'
                 'I', 'l', '|' -> '1'
@@ -100,7 +119,6 @@ internal object CardTextParser {
                 else -> it
             }
         }.joinToString("")
-    }
 
     internal fun isLuhnValid(digits: String): Boolean {
         var sum = 0
@@ -122,17 +140,20 @@ internal object CardTextParser {
     private fun findExpiry(lines: List<String>): Pair<String?, String?> {
         var bestYear = -1
         var bestMonth = -1
-        for (line in lines) {
-            if (line.count { it.isDigit() } >= 12) continue // that's the card number line
-            for (m in expiryRegex.findAll(line)) {
-                val start = m.range.first
-                // Scan the whole line prefix, not a fixed-width window: a short window can
-                // truncate a keyword right at its start (e.g. "MEMBER SINCE " is 13 chars,
-                // one more than a 12-char lookback, which used to clip the leading "m").
-                val before = line.substring(0, start).lowercase()
-                if ("from" in before || "since" in before || "member" in before) continue
+        for (raw in lines) {
+            // The number can share a line with the date, so remove only the number.
+            val line = raw.replace(fullNumber, " ")
+            var previousEnd = 0
+            val matches = (slashDate.findAll(line) + otherDate.findAll(line))
+                .sortedBy { it.range.first }
+            for (m in matches) {
+                // Only the label just before THIS date, not the whole line.
+                val label = line.substring(previousEnd, m.range.first).lowercase()
+                previousEnd = m.range.last + 1
+                if ("from" in label || "since" in label || "member" in label) continue
 
-                val month = m.groupValues[1].toInt()
+                val month = m.groupValues[1].filterNot { it.isWhitespace() }
+                    .replace('O', '0').replace('o', '0').toInt()
                 val year = m.groupValues[2].takeLast(2).toInt()
                 // Cards may also print "valid from"; the expiry is the latest date on the card.
                 if (year > bestYear || (year == bestYear && month > bestMonth)) {
@@ -167,11 +188,12 @@ internal object CardTextParser {
  */
 internal class CardScanAggregator(
     private val requiredNumberHits: Int = 3,
-    private val extraFramesForExpiry: Int = 6
+    private val expiryWait: Duration = 2500.milliseconds,
+    private val timeSource: TimeSource = TimeSource.Monotonic
 ) {
     private val hits = mutableMapOf<String, Int>()
     private var confirmed: String? = null
-    private var extraFrames = 0
+    private var confirmedAt: TimeMark? = null
     private var month: String? = null
     private var year: String? = null
     private var name: String? = null
@@ -187,18 +209,18 @@ internal class CardScanAggregator(
         if (frame.holderName != null) name = frame.holderName
 
         val n = frame.cardNumber
-        if (confirmed == null) {
-            if (n != null) {
-                val count = (hits[n] ?: 0) + 1
-                hits[n] = count
-                if (count >= requiredNumberHits) confirmed = n
+        if (confirmed == null && n != null) {
+            val count = (hits[n] ?: 0) + 1
+            hits[n] = count
+            if (count >= requiredNumberHits) {
+                confirmed = n
+                confirmedAt = timeSource.markNow()
             }
-        } else {
-            extraFrames++
         }
 
         val number = confirmed ?: return null
-        if (month != null || extraFrames >= extraFramesForExpiry) {
+        val waited = confirmedAt?.elapsedNow() ?: Duration.ZERO
+        if (month != null || waited >= expiryWait) {
             finished = true
             return ScannedCard(number, month, year, name)
         }
