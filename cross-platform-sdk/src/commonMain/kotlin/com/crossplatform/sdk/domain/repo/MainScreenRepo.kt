@@ -28,7 +28,7 @@ internal interface MainScreenRepo {
 
     suspend fun fetchRecommendedInstruments() : ApiResponse<List<RecommendedInstrumentsResponse>>
 
-    suspend fun postSavedCardRequest(instrumentRef : String, isSICheckboxChecked : Boolean) : ApiResponse<PaymentMethodPostResponse>
+    suspend fun postSavedCardRequest(instrumentRef : String, isSICheckboxChecked : Boolean, isPaidUsingSwipeToPay : Boolean?) : ApiResponse<PaymentMethodPostResponse>
 
     suspend fun getSurcharge(amount : Double, currencyCode : String) : ApiResponse<FetchSurchargeResponse>
 

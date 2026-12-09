@@ -541,7 +541,7 @@ internal class BoxPayElementsViewModel (
                 screenName = "MainScreenViewModel",
                 message = "Payment initiated though saved card method and function is postSavedCardRequest"
             )
-            val response = repo.postSavedCardRequest(instrumentRef = instrumentRef, isSICheckboxChecked = isSICheckboxChecked )
+            val response = repo.postSavedCardRequest(instrumentRef = instrumentRef, isSICheckboxChecked = isSICheckboxChecked, isPaidUsingSwipeToPay = false )
             handlePaymentResponse(
                 response = response,
                 isCardPayment = true,

@@ -39,7 +39,8 @@ internal data class SavedCardPostRequestBody(
     @SerialName("instrumentDetails") val instrumentDetails: Instrument,
     @SerialName("shopper") val shopper: ShopperRequest,
     @SerialName("deviceDetails") val deviceDetails: DeviceDetails,
-    @SerialName("oneTimePayment") val oneTimePayment: Boolean? = null  // conditional field
+    @SerialName("oneTimePayment") val oneTimePayment: Boolean? = null,  // conditional field
+    @SerialName("swipeToPay") val isPaidUsingSwipeToPay : Boolean? = null
 ) {
     @Serializable
     internal data class Instrument(

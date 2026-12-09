@@ -13,7 +13,8 @@ internal fun List<RecommendedInstrumentsResponse>.toUiModel(): List<SelectedPaym
             imageUrl             = item.logoUrl ?: "///",
             instrumentType = item.instrumentRef ?: "",
             isSelected          = false,
-            isLastUsed          = false
+            isLastUsed          = false,
+            brand = item.brand ?: ""
         )
     }
 }
