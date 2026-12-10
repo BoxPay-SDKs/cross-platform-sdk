@@ -367,23 +367,28 @@ internal fun isPresentInSurchargeModel(surchargeModel: List<SurchargeModel>, sel
 }
 
 /**
- * Surcharges to show and charge for [method] / [network]. Entries without an "applicableOn"
- * always apply; the rest only while their payment method is the one currently open or selected.
+ * The surcharges that apply to paying by [method] / [network]. This is the only filter: the amount
+ * shown and the codes sent with the request both come from it, so they cannot drift apart.
+ * Entries without an "applicableOn" apply to every method, the rest only to their own.
  */
 internal fun surchargesFor(
     surcharges: List<SurchargeModel>,
     method: String,
     network: String,
     isTablet: Boolean
-): List<SurchargeModel> = surcharges.filter { item ->
-    val applicable = item.applicableOn.lowercase().trim()
-    val matches = applicable.isEmpty() ||
-            (applicable == method.lowercase().trim() &&
-                    (item.network.isBlank() || item.network.replace(" ", "").equals(network.replace(" ", ""), true)) &&
-                    // A saved card has no known classification (credit/debit), so skip those entries
-                    (applicable != "card" || item.classification.isBlank()))
-    val isQrOnly = item.network.equals("UpiQr", true) || item.network.equals("UpiQrOtm", true)
-    matches && (!isQrOnly || isTablet)
+): List<SurchargeModel> {
+    val methods = surchargeApplicableOn(method)
+    return surcharges.filter { item ->
+        val applicable = item.applicableOn.lowercase().trim()
+        val methodMatches = applicable.isEmpty() || applicable in methods
+        val networkMatches = item.network.isBlank() ||
+                item.network.replace(" ", "").equals(network.replace(" ", ""), true)
+        // A saved card has no known classification (credit/debit), so skip those entries
+        val classificationMatches = applicable != "card" || item.classification.isBlank()
+        // QR is only offered on tablets
+        val isQrOnly = item.network.equals("UpiQr", true) || item.network.equals("UpiQrOtm", true)
+        methodMatches && networkMatches && classificationMatches && (isTablet || !isQrOnly)
+    }
 }
 
 internal fun payableAmount(

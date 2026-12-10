@@ -6,6 +6,8 @@ import com.crossplatform.sdk.data.model.AppliedOfferResponse
 import com.crossplatform.sdk.data.model.PaymentMethod
 import com.crossplatform.sdk.data.model.RemainingAttempt
 import com.crossplatform.sdk.domain.model.FailureOutcome
+import com.crossplatform.sdk.domain.model.SelectedPaymentMethod
+import com.crossplatform.sdk.domain.model.SurchargeModel
 import com.crossplatform.sdk.domain.model.TransactionStatusEnum
 import com.crossplatform.sdk.fakes.FakeCallUIAnalyticsRepo
 import com.crossplatform.sdk.fakes.FakeCardScreenRepo
@@ -56,6 +58,7 @@ class MainScreenViewModelTest {
 
     @AfterTest
     fun tearDown() {
+        CheckoutDetailsHandler.setSurchargeDetails(emptyList())
         Dispatchers.resetMain()
     }
 
@@ -77,6 +80,71 @@ class MainScreenViewModelTest {
         viewModel.postSavedCardRequest("ref_1", isSICheckboxChecked = false)
 
         assertEquals(false, mainScreenRepo.lastSavedCardSwipeToPay)
+    }
+
+    // ── saved card / recommended / Swipe to Pay: surcharge codes ────────────
+
+    private fun cardSurcharge(code: String, network: String = "", classification: String = "") =
+        SurchargeModel(
+            applicableOn = "card", title = code, surchargeCode = code, network = network,
+            classification = classification, amount = 5.0, description = ""
+        )
+
+    private fun card(ref: String, brand: String) = SelectedPaymentMethod(
+        type = "card", id = ref, displayName = ref, displayValue = ref, imageUrl = "",
+        instrumentType = ref, isLastUsed = false, isSelected = false, brand = brand
+    )
+
+    private fun givenCardSurcharges() {
+        CheckoutDetailsHandler.setSurchargeDetails(
+            listOf(
+                cardSurcharge("all_cards"),
+                cardSurcharge("visa_only", network = "VISA"),
+                cardSurcharge("master_only", network = "MasterCard"),
+                cardSurcharge("credit_only", classification = "Credit"),
+            )
+        )
+        mainScreenRepo.savedCardPostResult = ApiResponse.Error(message = "stop here")
+    }
+
+    @Test
+    fun `saved card request sends the surcharge codes of that card`() = runTest {
+        givenCardSurcharges()
+        viewModel.cardsRecommendedList.value = listOf(card("ref_visa", "VISA"))
+
+        viewModel.postSavedCardRequest("ref_visa", isSICheckboxChecked = false)
+
+        assertEquals(listOf("all_cards", "visa_only"), mainScreenRepo.lastSavedCardSurcharges)
+    }
+
+    @Test
+    fun `recommended card request sends the surcharge codes of that card`() = runTest {
+        givenCardSurcharges()
+        viewModel.recommendedList.value = listOf(card("ref_master", "Master Card"))
+
+        viewModel.postSavedCardRequest("ref_master", isSICheckboxChecked = false)
+
+        assertEquals(listOf("all_cards", "master_only"), mainScreenRepo.lastSavedCardSurcharges)
+    }
+
+    @Test
+    fun `swipe to pay card request sends the surcharge codes of that card`() = runTest {
+        givenCardSurcharges()
+        viewModel.recommendedList.value = listOf(card("ref_visa", "VISA"))
+
+        viewModel.postSavedCardRequest("ref_visa", isSICheckboxChecked = false, isPaidUsingSwipeToPay = true)
+
+        assertEquals(listOf("all_cards", "visa_only"), mainScreenRepo.lastSavedCardSurcharges)
+    }
+
+    @Test
+    fun `saved card request sends no surcharges when none apply`() = runTest {
+        CheckoutDetailsHandler.setSurchargeDetails(emptyList())
+        mainScreenRepo.savedCardPostResult = ApiResponse.Error(message = "stop here")
+
+        viewModel.postSavedCardRequest("ref_1", isSICheckboxChecked = false)
+
+        assertEquals(null, mainScreenRepo.lastSavedCardSurcharges)
     }
 
     // ── decodeBase64Url ──────────────────────────────────────────────────────

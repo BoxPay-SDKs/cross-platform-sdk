@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import org.jetbrains.compose.resources.PreviewContextConfigurationEffect
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.crossplatform.sdk.data.ApiResponse
@@ -18,6 +19,7 @@ import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
 import com.crossplatform.sdk.data.model.CheckoutTheme
 import com.crossplatform.sdk.data.model.Configs
 import com.crossplatform.sdk.data.model.DeliveryAddress
+import com.crossplatform.sdk.data.model.FetchSurchargeResponse
 import com.crossplatform.sdk.data.model.MerchantDetails
 import com.crossplatform.sdk.data.model.Money
 import com.crossplatform.sdk.data.model.PaymentContext
@@ -286,6 +288,63 @@ class MainScreenScreenTest {
         composeTestRule.onNodeWithText("Add new Card").performClick()
 
         assertTrue(navigatedWithAutoNav == false) // real click passes isAutoNavigationEnabled = false
+    }
+
+    @Test
+    fun `collapsing the open section removes its surcharge from the amount`() {
+        setCheckoutToken(token = "test_token")
+        mainScreenRepo.sessionDetailsResult = ApiResponse.Success(
+            sessionDetails(listOf(PaymentMethod(id = "pm_card", type = "Card", brand = "Card"), PaymentMethod(id = "pm_wallet", type = "Wallet", brand = "Wallet"))),
+            responseCode = 200,
+        )
+        // A saved card and no UPI makes the saved cards section the one that starts open
+        mainScreenRepo.recommendedInstrumentsResult = ApiResponse.Success(
+            listOf(
+                RecommendedInstrumentsResponse(
+                    type = "Card", brand = "VISA", instrumentRef = "ref_1",
+                    displayValue = "**** 1111", logoUrl = null, cardNickName = "My Card",
+                )
+            ),
+            responseCode = 200,
+        )
+        mainScreenRepo.surchargeResult = ApiResponse.Success(
+            FetchSurchargeResponse(
+                amountBeforeSurcharge = null,
+                appliedCharges = listOf(
+                    FetchSurchargeResponse.AppliedSurcharge(
+                        surchargeDetails = FetchSurchargeResponse.SurchargeDetails(
+                            title = "Card fee", surchargeCode = "card_fee", applicableOn = "card",
+                        ),
+                        calculatedSurchargeFee = 10.0,
+                    )
+                ),
+                finalAmountAfterMarriage = null,
+            ),
+            responseCode = 200,
+        )
+
+        composeTestRule.setContent {
+            initializeKamelApplicationContext(ApplicationProvider.getApplicationContext())
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                PreviewContextConfigurationEffect()
+            }
+            ProvideSDKFonts(currentLanguage = CheckoutDetailsHandler.checkoutDetails.localeCode) {
+                MainScreen(
+                    viewModel = newViewModel(), onProceedCardScreen = {}, onProceedEMIScreen = {},
+                    onProceedAddressScreen = {}, onProceedSavedAddressScreen = {}, onProceedNetBankingScreen = {},
+                    onProceedWalletScreen = {}, onProceedBNPLScreen = {}, onProceedUPITimerScreen = {},
+                    onShowSwipeToPay = {}, onProceedInstantOfferScreen = {}, selectedOfferCode = "",
+                    onSetSelectedOfferCode = {}, onProceedPayNowScreen = {},
+                )
+            }
+        }
+
+        composeTestRule.waitUntil(5_000) { CheckoutDetailsHandler.amountFlow.value == 509.0 }
+
+        // The saved cards header comes before the "Cards" row in the other payment methods
+        composeTestRule.onAllNodesWithText("Cards")[0].performClick()
+
+        composeTestRule.waitUntil(5_000) { CheckoutDetailsHandler.amountFlow.value == 499.0 }
     }
 
     @Test

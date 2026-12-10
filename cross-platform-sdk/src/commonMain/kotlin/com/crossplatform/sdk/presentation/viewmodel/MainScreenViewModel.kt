@@ -33,7 +33,7 @@ import com.crossplatform.sdk.presentation.sharedContext.AutoRefundHandler
 import com.crossplatform.sdk.presentation.sharedContext.fetchStatusWithAutoRefund
 import com.crossplatform.sdk.presentation.sharedContext.handlePaymentResponse
 import com.crossplatform.sdk.presentation.sharedContext.handleUpiCollectFetchStatus
-import com.crossplatform.sdk.presentation.surchargeApplicableOn
+import com.crossplatform.sdk.presentation.surchargesFor
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -1088,23 +1088,13 @@ internal class MainScreenViewModel(
     fun resolveSurchargeList(
         selectedMethod: String,
         selectedNetwork: String = ""
-    ): List<String>? {
-        val surcharges = CheckoutDetailsHandler.surchargeDetailsFlow.value
-        val filtered = surcharges.filter { item ->
-            val applicable = item.applicableOn.lowercase().trim()
-
-            val methodMatches = applicable.isNotEmpty() &&
-                    applicable in surchargeApplicableOn(selectedMethod)
-
-            val networkMatches = item.network.isBlank() ||
-                    item.network.replace(" ", "").equals(selectedNetwork.replace(" ", ""), true)
-
-            val classificationMatches = applicable != "card" || item.classification.isBlank()
-
-            (applicable.isBlank() || methodMatches) && networkMatches && classificationMatches
-        }
-        return filtered.map { it.surchargeCode }.ifEmpty { null }
-    }
+    ): List<String>? = surchargesFor(
+        surcharges = CheckoutDetailsHandler.surchargeDetailsFlow.value,
+        method = selectedMethod,
+        network = selectedNetwork,
+        // A QR network is only ever requested from the tablet QR section
+        isTablet = true
+    ).map { it.surchargeCode }.ifEmpty { null }
 
     fun postEditSavedCard(
         instrumentRef: String,
