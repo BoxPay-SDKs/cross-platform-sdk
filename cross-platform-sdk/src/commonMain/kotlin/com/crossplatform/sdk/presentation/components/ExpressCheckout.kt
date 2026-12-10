@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -116,18 +117,24 @@ private fun ApplePayButton(
     onClick: () -> Unit,
     modifier: Modifier
 ) {
+    // Black button on light backgrounds, white button on dark ones.
+    val isDark = LocalSDKColors.current.isDark
+    val buttonColor = if (isDark) Color.White else Color.Black
+    val contentColor = if (isDark) Color.Black else Color.White
+
     Button(
         onClick = onClick,
         shape = RoundedCornerShape(8.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = LocalSDKColors.current.background),
-        modifier = modifier.height(50.dp).border(1.dp, Color.Black, RoundedCornerShape(8.dp))
+        colors = ButtonDefaults.buttonColors(containerColor = buttonColor),
+        modifier = modifier.height(50.dp)
     ) {
         Image(
             painter = painterResource(Res.drawable.ic_apple_pay),
             modifier = Modifier.size(32.dp),
-            contentDescription = "apple pay "
+            contentDescription = "apple pay ",
+            colorFilter = ColorFilter.tint(contentColor)
         )
-        Text("Pay", color = Color.Black, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, fontFamily = LocalSDKFonts.current.primary)
+        Text("Pay", color = contentColor, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, fontFamily = LocalSDKFonts.current.primary)
     }
 }
 

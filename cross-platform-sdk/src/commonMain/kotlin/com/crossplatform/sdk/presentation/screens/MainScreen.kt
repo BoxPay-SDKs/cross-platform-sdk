@@ -62,6 +62,8 @@ import com.crossplatform.sdk.presentation.getAffirmAddress
 import com.crossplatform.sdk.presentation.buildGooglePayLineItems
 import com.crossplatform.sdk.presentation.components.NativeOTPBottomSheet
 import com.crossplatform.sdk.presentation.isPresentInSurchargeModel
+import com.crossplatform.sdk.presentation.surchargeApplicableOn
+import com.crossplatform.sdk.domain.handler.ExpressCheckoutLineItem
 import com.crossplatform.sdk.presentation.launchUpiIntent
 import com.crossplatform.sdk.presentation.rememberExpressCheckoutPaymentHandler
 import com.crossplatform.sdk.presentation.theme.LocalSDKFonts
@@ -147,6 +149,7 @@ internal fun MainScreen(
     var revolutPay : RevolutPayExpressCheckoutConfig? = null
     var affirmCheckout : AffirmExpressCheckoutConfig? = null
     var expressCheckoutPaymentRequest : ExpressCheckoutPaymentRequest? = null
+    var applePayConfig : ApplePayExpressCheckoutConfig? = null
     val payNowInstrumentRef = remember {
         mutableStateOf("")
     }
@@ -200,6 +203,46 @@ internal fun MainScreen(
     )
     val showCancelModal = remember {
         mutableStateOf(false)
+    }
+
+    fun startApplePay(total: Double, lineItems: List<ExpressCheckoutLineItem>) {
+        val config = applePayConfig ?: return
+        // Amount to restore if the shopper backs out: total minus Apple Pay / Wallet surcharges.
+        val methods = surchargeApplicableOn("applepay")
+        val amountWithoutWalletSurcharge = total - surchargeDetails.value
+            .filter { it.applicableOn.lowercase().trim() in methods }
+            .sumOf { it.amount }
+        val surchargeList = viewModel.resolveSurchargeList("applepay")
+
+        viewModel.isBoxPayAnimationLoading.value = true
+        paymentHandler.launchApplePay(
+            request = ExpressCheckoutPaymentRequest(
+                amount = total,
+                currencyCode = currencyCode,
+                countryCode = expressCheckoutCountryCode.value,
+                lineItems = lineItems,
+                totalLabel = merchantNameFlow.value.ifBlank { "Total" }
+            ),
+            config = config,
+            onResult = { result ->
+                when (result) {
+                    is ExpressCheckoutPaymentResult.Success -> {
+                        viewModel.onProceedApplePay(result.applePayToken ?: "", surchargeList)
+                    }
+                    is ExpressCheckoutPaymentResult.Cancelled -> {
+                        CheckoutDetailsHandler.setAmount(amountWithoutWalletSurcharge)
+                        viewModel.isBoxPayAnimationLoading.value = false
+                    }
+                    is ExpressCheckoutPaymentResult.Failure -> {
+                        CheckoutDetailsHandler.setAmount(amountWithoutWalletSurcharge)
+                        viewModel.isBoxPayAnimationLoading.value = false
+                        CheckoutDetailsHandler.setStatus(TransactionStatusEnum.FAILED.name)
+                        CheckoutDetailsHandler.setErrorMessage(errorMessage.value)
+                        CheckoutDetailsHandler.setSessionFailed()
+                    }
+                }
+            }
+        )
     }
 
     when (screenState) {
@@ -427,6 +470,16 @@ internal fun MainScreen(
                 allowedPaymentMethods = response.googlePayAdditionData?.allowedPaymentMethods ?: emptyList()
             )
 
+            applePayConfig = ApplePayExpressCheckoutConfig(
+                gateway = response.applePayAdditionData?.gateway ?: "",
+                merchantName = response.applePayAdditionData?.merchantName ?: "",
+                siteReference = response.applePayAdditionData?.siteReference ?: "",
+                merchantCapabilities = response.applePayAdditionData?.merchantCapabilities ?: emptyList(),
+                supportedNetworks = response.applePayAdditionData?.supportedNetworks ?: emptyList(),
+                merchantIdentifier = response.applePayAdditionData?.merchantIdentifier,
+                countryCode = response.applePayAdditionData?.countryCode
+            )
+
             val showApplePay = paymentHandler.isApplePayAvailable()
             val showGooglePay by produceState(initialValue = false, key1 = googleConfig) {
                 value = paymentHandler.isGooglePayAvailable(googleConfig)
@@ -480,29 +533,12 @@ internal fun MainScreen(
                             }
                         },
                         onClickApplePay = {
-                            viewModel.isBoxPayAnimationLoading.value = true
-                            expressCheckoutPaymentRequest = ExpressCheckoutPaymentRequest(
-                                amount = baseAmount,
-                                currencyCode = currencyCode,
-                                countryCode = expressCheckoutCountryCode.value,
-                            )
-                            val config = ApplePayExpressCheckoutConfig(
-                                gateway = response.applePayAdditionData?.gateway ?: "",
-                                merchantName = response.applePayAdditionData?.merchantName ?: "",
-                                siteReference = response.applePayAdditionData?.siteReference ?: "",
-                                merchantCapabilities = response.applePayAdditionData?.merchantCapabilities
-                                    ?: emptyList(),
-                                supportedNetworks = response.applePayAdditionData?.supportedNetworks
-                                    ?: emptyList()
-                            )
-
-                            paymentHandler.launchApplePay(
-                                request = expressCheckoutPaymentRequest!!,
-                                config = config,
-                                onResult = {_ ->
-                                    viewModel.isBoxPayAnimationLoading.value = false
-                                }
-                            )
+                            if(isPresentInSurchargeModel(surchargeDetails.value, "applepay")) {
+                                selectedMethod.value = "applepay"
+                                showUpdatedAmountBottomSheet.value = true
+                            } else {
+                                startApplePay(baseAmount, emptyList())
+                            }
                         },
                         onClickGooglePay = {
                             if(isPresentInSurchargeModel(surchargeDetails.value, "googlepay")) {
@@ -1268,6 +1304,18 @@ internal fun MainScreen(
                                 }
                             }
                         )
+                    }
+                    "applepay" -> {
+                        startApplePay(
+                            it,
+                            buildGooglePayLineItems(
+                                surcharges = surchargeDetails.value,
+                                totalAmount = it,
+                                subTotalLabel = subTotalLabel,
+                                method = "applepay"
+                            )
+                        )
+                        selectedMethod.value = ""
                     }
                     "revolutpay" -> {
                         val surchargeList = viewModel.resolveSurchargeList(selectedMethod.value, "")

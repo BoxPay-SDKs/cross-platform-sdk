@@ -185,6 +185,9 @@ internal data class AdditionalData(
     @SerialName("allowedPaymentMethods") val allowedPaymentMethods : List<AllowedPaymentMethods>? = null,
     @SerialName("merchantCapabilities") val merchantCapabilities : List<String>? = null,
     @SerialName("supportedNetworks") val supportedNetworks : List<String>? = null,
+    @SerialName("merchantIdentifier") val merchantIdentifier : String? = null,
+    @SerialName("countryCode") val countryCode : String? = null,
+    @SerialName("paymentMethodType") val paymentMethodType : String? = null,
 )
 
 @Serializable

@@ -74,6 +74,16 @@ import platform.PassKit.PKPaymentSummaryItem
 import platform.UIKit.UIImage
 import platform.UIKit.UIImageWriteToSavedPhotosAlbum
 import platform.darwin.NSObject
+import com.crossplatform.sdk.payments.ApplePayConfiguration
+import platform.PassKit.PKMerchantCapabilityCredit
+import platform.PassKit.PKMerchantCapabilityDebit
+import platform.PassKit.PKMerchantCapabilityEMV
+import platform.PassKit.PKPaymentNetworkDiscover
+import platform.PassKit.PKPaymentNetworkJCB
+import platform.PassKit.PKPaymentNetworkMaestro
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
+import kotlin.math.roundToLong
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -262,11 +272,20 @@ internal actual fun base64ToImageBitmap(base64: String): ImageBitmap {
 // iosMain
 @Composable
 internal actual fun rememberExpressCheckoutPaymentHandler(isTestEnv : Boolean): ExpressCheckoutPaymentHandler {
-    return IosPaymentHandler()
+    return remember { IosPaymentHandler() }
 }
 
 internal class IosPaymentHandler() : ExpressCheckoutPaymentHandler {
-    private var activeDelegate: PaymentDelegate? = null
+
+    // PassKit holds its delegate weakly, so keep both alive until the sheet closes.
+    private companion object {
+        // Used only when neither the session nor the host app provides one.
+        const val FALLBACK_MERCHANT_IDENTIFIER = "merchant.com.globehunters.global"
+        const val FALLBACK_COUNTRY_CODE = "US"
+
+        var activeController: PKPaymentAuthorizationController? = null
+        var activeDelegate: PaymentDelegate? = null
+    }
 
     override fun isApplePayAvailable() =
         PKPaymentAuthorizationController.canMakePayments()
@@ -283,37 +302,79 @@ internal class IosPaymentHandler() : ExpressCheckoutPaymentHandler {
         config: ApplePayExpressCheckoutConfig,
         onResult: (ExpressCheckoutPaymentResult) -> Unit
     ) {
+        if (activeController != null) return // a sheet is already open
+
+        val identifier = config.merchantIdentifier?.takeIf { it.isNotBlank() }
+            ?: ApplePayConfiguration.merchantIdentifier?.takeIf { it.isNotBlank() }
+            ?: FALLBACK_MERCHANT_IDENTIFIER
+
+        val totalLabel = config.merchantName.ifBlank { request.totalLabel }
         val pkRequest = PKPaymentRequest().apply {
-            merchantIdentifier = config.merchantName
-            supportedNetworks =
-                listOf(PKPaymentNetworkVisa, PKPaymentNetworkMasterCard, PKPaymentNetworkAmex)
-            merchantCapabilities = PKMerchantCapability3DS
-            countryCode = request.countryCode
+            merchantIdentifier = identifier
+            supportedNetworks = applePayNetworks(config.supportedNetworks)
+            merchantCapabilities = applePayCapabilities(config.merchantCapabilities)
+            countryCode = config.countryCode?.takeIf { it.isNotBlank() }
+                ?: request.countryCode.ifBlank { FALLBACK_COUNTRY_CODE }
             currencyCode = request.currencyCode
-            paymentSummaryItems = listOf(
-                PKPaymentSummaryItem.summaryItemWithLabel(
-                    label = config.merchantName,
-                    amount = NSDecimalNumber(string = request.amount.toString())
-                )
-            )
+            // The last summary item is the total that is charged.
+            paymentSummaryItems = request.lineItems.map { summaryItem(it.label, it.amount) } +
+                summaryItem(totalLabel, request.amount)
         }
 
         val controller = PKPaymentAuthorizationController(pkRequest)
         val delegate = PaymentDelegate(
-            onResult = { result ->
+            onFinish = { result ->
+                activeController = null
                 activeDelegate = null
                 onResult(result)
             }
         )
+        activeController = controller
         activeDelegate = delegate
         controller.delegate = delegate
-        controller.presentWithCompletion { success ->
-            if (!success) {
-                activeDelegate = null
-                onResult(ExpressCheckoutPaymentResult.Failure("Could not present Apple Pay sheet"))
+        controller.presentWithCompletion { presented ->
+            if (!presented) {
+                dispatch_async(dispatch_get_main_queue()) {
+                    activeController = null
+                    activeDelegate = null
+                    onResult(ExpressCheckoutPaymentResult.Failure("Could not present Apple Pay sheet"))
+                }
             }
         }
     }
+
+    private fun summaryItem(label: String, amount: Double) =
+        PKPaymentSummaryItem.summaryItemWithLabel(
+            label = label,
+            // up to 3 decimals, which drops floating point noise such as 11.200000000000001
+            amount = NSDecimalNumber(string = ((amount * 1000).roundToLong() / 1000.0).toString())
+        )
+
+    // 3DS is mandatory; the others are added when the session asks for them.
+    private fun applePayCapabilities(names: List<String>) =
+        names.fold(PKMerchantCapability3DS) { capabilities, name ->
+            when (name.lowercase()) {
+                "supportsemv" -> capabilities or PKMerchantCapabilityEMV
+                "supportscredit" -> capabilities or PKMerchantCapabilityCredit
+                "supportsdebit" -> capabilities or PKMerchantCapabilityDebit
+                else -> capabilities
+            }
+        }
+
+    private fun applePayNetworks(names: List<String>) =
+        names.mapNotNull {
+            when (it.lowercase().replace(" ", "")) {
+                "visa" -> PKPaymentNetworkVisa
+                "mastercard" -> PKPaymentNetworkMasterCard
+                "amex", "americanexpress" -> PKPaymentNetworkAmex
+                "discover" -> PKPaymentNetworkDiscover
+                "jcb" -> PKPaymentNetworkJCB
+                "maestro" -> PKPaymentNetworkMaestro
+                else -> null
+            }
+        }.ifEmpty {
+            listOf(PKPaymentNetworkVisa, PKPaymentNetworkMasterCard, PKPaymentNetworkAmex)
+        }
 
     override fun launchAffirm(
         request: ExpressCheckoutPaymentRequest,
@@ -375,25 +436,36 @@ internal class IosPaymentHandler() : ExpressCheckoutPaymentHandler {
     }
 }
 private class PaymentDelegate(
-    private val onResult: (ExpressCheckoutPaymentResult) -> Unit
+    private val onFinish: (ExpressCheckoutPaymentResult) -> Unit
 ) : NSObject(), PKPaymentAuthorizationControllerDelegateProtocol {
+
+    // Stays Cancelled unless the shopper authorizes the payment.
+    private var result: ExpressCheckoutPaymentResult = ExpressCheckoutPaymentResult.Cancelled
 
     override fun paymentAuthorizationController(
         controller: PKPaymentAuthorizationController,
         didAuthorizePayment: PKPayment,
         handler: (PKPaymentAuthorizationResult?) -> Unit
     ) {
-        onResult(ExpressCheckoutPaymentResult.Success())
+        val token = didAuthorizePayment.token.paymentData.toByteArray().decodeToString()
+        // paymentData is empty on the simulator
+        val hasToken = token.isNotBlank()
+        result = if (hasToken) ExpressCheckoutPaymentResult.Success(applePayToken = token)
+        else ExpressCheckoutPaymentResult.Failure("Apple Pay returned an empty payment token")
+
         handler(
             PKPaymentAuthorizationResult(
-                status = PKPaymentAuthorizationStatus.PKPaymentAuthorizationStatusSuccess,
+                status = if (hasToken) PKPaymentAuthorizationStatus.PKPaymentAuthorizationStatusSuccess
+                else PKPaymentAuthorizationStatus.PKPaymentAuthorizationStatusFailure,
                 errors = null
             )
         )
     }
 
     override fun paymentAuthorizationControllerDidFinish(controller: PKPaymentAuthorizationController) {
-        controller.dismissWithCompletion { }
+        controller.dismissWithCompletion {
+            dispatch_async(dispatch_get_main_queue()) { onFinish(result) }
+        }
     }
 }
 
@@ -572,6 +644,7 @@ private fun ByteArray.toNSData(): NSData = usePinned { pinned ->
 
 @OptIn(ExperimentalForeignApi::class)
 private fun NSData.toByteArray(): ByteArray {
+    if (length.toInt() == 0) return ByteArray(0)
     val result = ByteArray(length.toInt())
     result.usePinned { pinned ->
         platform.posix.memcpy(pinned.addressOf(0), bytes, length)

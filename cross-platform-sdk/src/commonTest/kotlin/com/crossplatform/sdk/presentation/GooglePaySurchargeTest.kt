@@ -26,6 +26,7 @@ class GooglePaySurchargeTest {
     @Test
     fun `googlepay maps to googlepay and wallet`() {
         assertEquals(setOf("googlepay", "wallet"), surchargeApplicableOn(" GooglePay "))
+        assertEquals(setOf("applepay", "wallet"), surchargeApplicableOn("ApplePay"))
     }
 
     @Test

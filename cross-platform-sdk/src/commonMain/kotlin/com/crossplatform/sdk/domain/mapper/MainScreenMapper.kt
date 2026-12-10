@@ -109,7 +109,9 @@ internal fun SessionDetails.toUiModel(): MainScreenModel {
                         gateway = data?.gateway,
                         siteReference = data?.siteReference,
                         merchantCapabilities = data?.merchantCapabilities,
-                        supportedNetworks = data?.supportedNetworks
+                        supportedNetworks = data?.supportedNetworks,
+                        merchantIdentifier = data?.merchantIdentifier,
+                        countryCode = data?.countryCode
                     )
                     methodFlags.copy(isApplePayVisible = true)
                 }

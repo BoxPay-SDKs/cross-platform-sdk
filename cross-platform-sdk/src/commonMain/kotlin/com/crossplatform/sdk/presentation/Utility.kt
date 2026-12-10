@@ -343,15 +343,16 @@ internal fun buildAddressString(): String {
 
 internal fun surchargeApplicableOn(method: String): Set<String> {
     val m = method.lowercase().trim()
-    return if (m == "googlepay") setOf("googlepay", "wallet") else setOf(m)
+    return if (m == "googlepay" || m == "applepay") setOf(m, "wallet") else setOf(m)
 }
 
 internal fun buildGooglePayLineItems(
     surcharges: List<SurchargeModel>,
     totalAmount: Double,
-    subTotalLabel: String
+    subTotalLabel: String,
+    method: String = "googlepay"
 ): List<ExpressCheckoutLineItem> {
-    val methods = surchargeApplicableOn("googlepay")
+    val methods = surchargeApplicableOn(method)
     val applied = surcharges.filter {
         it.applicableOn.lowercase().trim() in methods && it.network.isBlank()
     }

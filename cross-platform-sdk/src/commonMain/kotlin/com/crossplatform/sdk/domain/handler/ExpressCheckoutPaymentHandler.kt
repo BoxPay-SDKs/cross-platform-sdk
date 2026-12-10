@@ -29,7 +29,7 @@ internal data class ExpressCheckoutLineItem(
 )
 
 internal sealed class ExpressCheckoutPaymentResult {
-    data class Success(val googleToken : String? = null, val checkoutToken : String? = null) : ExpressCheckoutPaymentResult()
+    data class Success(val googleToken : String? = null, val checkoutToken : String? = null, val applePayToken : String? = null) : ExpressCheckoutPaymentResult()
     data class Failure(val message: String) : ExpressCheckoutPaymentResult()
     data object Cancelled : ExpressCheckoutPaymentResult()
 }
@@ -85,5 +85,7 @@ internal data class ApplePayExpressCheckoutConfig(
     val merchantName : String,
     val siteReference : String,
     val merchantCapabilities : List<String>,
-    val supportedNetworks : List<String>
+    val supportedNetworks : List<String>,
+    val merchantIdentifier : String? = null,
+    val countryCode : String? = null
 )

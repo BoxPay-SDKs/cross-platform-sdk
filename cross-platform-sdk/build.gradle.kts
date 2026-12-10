@@ -44,7 +44,8 @@ kotlin {
             linkerOpts += listOf(
                 "-dead_strip",
                 "-Wl,-x",
-                "-framework", "CoreNFC"   // NFC card scan
+                "-framework", "CoreNFC",  // NFC card scan
+                "-framework", "PassKit"
             )
             xcf.add(this)
         }
@@ -58,7 +59,7 @@ kotlin {
                 "-Xg0",
                 "-Xadd-light-debug=disable"
             )
-            linkerOpts += listOf("-dead_strip", "-Wl,-x", "-framework", "CoreNFC")
+            linkerOpts += listOf("-dead_strip", "-Wl,-x", "-framework", "CoreNFC", "-framework", "PassKit")
             xcf.add(this)
         }
     }
@@ -71,7 +72,7 @@ kotlin {
                 "-Xg0",
                 "-Xadd-light-debug=disable"
             )
-            linkerOpts += listOf("-dead_strip", "-Wl,-x", "-framework", "CoreNFC")
+            linkerOpts += listOf("-dead_strip", "-Wl,-x", "-framework", "CoreNFC", "-framework", "PassKit")
             xcf.add(this)
         }
     }
@@ -87,7 +88,7 @@ kotlin {
         }
         // CoreNFC is not auto-linked by Xcode — must be declared explicitly so the
         // generated Podspec adds it to the host app's linked frameworks.
-        extraSpecAttributes["frameworks"] = "'CoreNFC'"
+        extraSpecAttributes["frameworks"] = "['CoreNFC', 'PassKit']"
     }
 
     sourceSets {
