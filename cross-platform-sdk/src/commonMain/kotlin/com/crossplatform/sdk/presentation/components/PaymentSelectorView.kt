@@ -1,5 +1,8 @@
 package com.crossplatform.sdk.presentation.components
 
+import crossplatformsdk.cross_platform_sdk.generated.resources.chervon_down
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,7 +42,6 @@ import io.kamel.image.asyncPainterResource
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import com.crossplatform.sdk.presentation.theme.LocalSDKColors
 
 @Composable
 internal fun PaymentSelectorView(
@@ -54,7 +56,12 @@ internal fun PaymentSelectorView(
     amount: Double,
     ctaBorderRadius: Int,
     selectedId : String,
-    isBoxPayPayButtonVisible: Boolean = true
+    isBoxPayPayButtonVisible: Boolean = true,
+    surchargeFee : (SelectedPaymentMethod) -> Double? = { null },
+    title : String? = null,
+    icon : DrawableResource? = null,
+    isExpanded : Boolean = true,
+    setIsExpanded : () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -69,7 +76,45 @@ internal fun PaymentSelectorView(
                 RoundedCornerShape(12.dp)
             )
     ) {
-        providerList.forEachIndexed { index, provider ->
+        // A title makes the list collapsible
+        if (title != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { setIsExpanded() }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (icon != null) {
+                    Image(
+                        painter            = painterResource(icon),
+                        contentDescription = null,
+                        colorFilter        = ColorFilter.tint(LocalSDKColors.current.textSecondary),
+                        modifier           = Modifier.padding(end = 12.dp).size(30.dp)
+                    )
+                }
+                Text(
+                    text       = title,
+                    fontFamily = LocalSDKFonts.current.primary,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize   = 14.sp,
+                    color      = LocalSDKColors.current.textPrimary,
+                    modifier   = Modifier.weight(1f)
+                )
+                Image(
+                    painter            = painterResource(Res.drawable.chervon_down),
+                    contentDescription = null,
+                    colorFilter        = ColorFilter.tint(LocalSDKColors.current.textSecondary),
+                    modifier           = Modifier
+                        .size(width = 20.dp, height = 30.dp)
+                        .rotate(if (isExpanded) 180f else 0f)
+                )
+            }
+            if (isExpanded) {
+                HorizontalDivider(color = LocalSDKColors.current.divider, thickness = 1.dp)
+            }
+        }
+        if (title == null || isExpanded) providerList.forEachIndexed { index, provider ->
             PaymentSelector(
                 id                  = provider.id,
                 title               = provider.displayName,
@@ -89,7 +134,8 @@ internal fun PaymentSelectorView(
                 amount              = amount,
                 ctaBorderRadius     = ctaBorderRadius,
                 drawableResource = drawableResource,
-                isBoxPayPayButtonVisible = isBoxPayPayButtonVisible
+                isBoxPayPayButtonVisible = isBoxPayPayButtonVisible,
+                surchargeFee = surchargeFee(provider)
             )
             if (index != providerList.lastIndex) {
                 HorizontalDivider(
@@ -123,10 +169,11 @@ internal fun PaymentSelector(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable { onPress(id) }
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         Row(
-            modifier          = Modifier.fillMaxWidth().clickable{onPress(id)},
+            modifier          = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // --- Icon ---
@@ -166,8 +213,7 @@ internal fun PaymentSelector(
                     fontSize   = 14.sp,
                     color      = LocalSDKColors.current.textSecondary,
                     maxLines   = 1,
-                    overflow   = TextOverflow.Ellipsis,
-                    modifier   = Modifier.clickable { onPress(id) }
+                    overflow   = TextOverflow.Ellipsis
                 )
                 if (isLastUsed) {
                     Box(

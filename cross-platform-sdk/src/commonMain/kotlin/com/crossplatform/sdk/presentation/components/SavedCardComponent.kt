@@ -1,5 +1,10 @@
 package com.crossplatform.sdk.presentation.components
 
+import crossplatformsdk.cross_platform_sdk.generated.resources.extra_applied_as_surcharge
+import crossplatformsdk.cross_platform_sdk.generated.resources.chervon_down
+import crossplatformsdk.cross_platform_sdk.generated.resources.cards_title
+import androidx.compose.ui.draw.rotate
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -67,14 +72,26 @@ internal fun SavedCardComponent(
     onClickDeleteCard: (String, String) -> Unit,
     onClickRadio : () -> Unit,
     isBoxPayPayButtonVisible : Boolean = true,
-    onClickEditCard: (instrumentRef : String, nickName : String, cardNumber : String) -> Unit
+    onClickEditCard: (instrumentRef : String, nickName : String, cardNumber : String) -> Unit,
+    isCollapsible : Boolean = false,
+    isExpanded : Boolean = true,
+    setIsExpanded : () -> Unit = {},
+    onSelectedCardChange : (String) -> Unit = {},
+    surchargeFee : (SelectedPaymentMethod) -> Double? = { null }
 ) {
     val selectedId = remember {
         mutableStateOf("")
     }
+    val isContentVisible = !isCollapsible || isExpanded
+    LaunchedEffect(isContentVisible) {
+        if (!isContentVisible) {
+            selectedId.value = ""
+            onSelectedCardChange("")
+        }
+    }
     Column(modifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 12.dp)
+        .padding(horizontal = 16.dp)
         .background(
             color        = LocalSDKColors.current.background,
             shape        = RoundedCornerShape(12.dp)
@@ -85,60 +102,99 @@ internal fun SavedCardComponent(
             RoundedCornerShape(12.dp)
         )
     ) {
-        savedCards.forEach { card ->
-            SavedCardRow(
-                id                  = card.id,
-                nickName            = card.displayName,
-                displayName          = card.displayValue,
-                imageUrl            = card.imageUrl,
-                isSelected          = card.id == selectedId.value,
-                instrumentTypeValue = card.instrumentType,
-                onPress             = {
-                    selectedId.value = it
-                    onClickRadio()
-                },
-                onProceedForward    = onProceedForward,
-                brandColor          = buttonColor,
-                currencySymbol      = currencySymbol,
-                amount              = amount,
-                onClickDeleteCard = onClickDeleteCard,
-                buttonColor = buttonColor,
-                buttonTextColor = buttonTextColor,
-                ctaBorderRadius = ctaBorderRadius,
-                isSICheckboxChecked = isSICheckboxChecked,
-                isSICheckboxEnabled  = isSICheckboxEnabled,
-                isBoxPayPayButtonVisible = isBoxPayPayButtonVisible,
-                onClickEditCard = onClickEditCard
-            )
-            HorizontalDivider(color = LocalSDKColors.current.divider, thickness = 1.dp, modifier = Modifier.padding(horizontal = 12.dp))
-        }
-
-        // Add new card row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onClickAddCard() }
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment     = Alignment.CenterVertically
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        if (isCollapsible) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { setIsExpanded() }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Image(
-                    painter            = painterResource(Res.drawable.add_icon),
+                    painter            = painterResource(Res.drawable.ic_card),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(buttonColor.toComposeColor()),
-                    modifier           = Modifier
-                        .size(18.dp)
+                    modifier           = Modifier.size(32.dp)
                 )
-                Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text       = stringResource(Res.string.add_new_card_cta),
+                    text       = stringResource(Res.string.cards_title),
                     fontSize   = 14.sp,
                     fontFamily = LocalSDKFonts.current.primary,
                     fontWeight = FontWeight.SemiBold,
-                    color      = buttonColor.toComposeColor()
+                    color      = LocalSDKColors.current.textPrimary,
+                    modifier   = Modifier.padding(start = 12.dp)
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                ChevronIcon()
+                Image(
+                    painter            = painterResource(Res.drawable.chervon_down),
+                    contentDescription = null,
+                    colorFilter        = ColorFilter.tint(LocalSDKColors.current.textSecondary),
+                    modifier           = Modifier
+                        .size(width = 20.dp, height = 30.dp)
+                        .rotate(if (isExpanded) 180f else 0f)
+                )
+            }
+            if (isExpanded) {
+                HorizontalDivider(color = LocalSDKColors.current.divider, thickness = 1.dp)
+            }
+        }
+        if (isContentVisible) {
+            savedCards.forEach { card ->
+                SavedCardRow(
+                    id                  = card.id,
+                    nickName            = card.displayName,
+                    displayName          = card.displayValue,
+                    imageUrl            = card.imageUrl,
+                    isSelected          = card.id == selectedId.value,
+                    instrumentTypeValue = card.instrumentType,
+                    onPress             = {
+                        selectedId.value = it
+                        onSelectedCardChange(it)
+                        onClickRadio()
+                    },
+                    onProceedForward    = onProceedForward,
+                    brandColor          = buttonColor,
+                    currencySymbol      = currencySymbol,
+                    amount              = amount,
+                    onClickDeleteCard = onClickDeleteCard,
+                    buttonColor = buttonColor,
+                    buttonTextColor = buttonTextColor,
+                    ctaBorderRadius = ctaBorderRadius,
+                    isSICheckboxChecked = isSICheckboxChecked,
+                    isSICheckboxEnabled  = isSICheckboxEnabled,
+                    isBoxPayPayButtonVisible = isBoxPayPayButtonVisible,
+                    onClickEditCard = onClickEditCard,
+                    surchargeFee = surchargeFee(card)
+                )
+                HorizontalDivider(color = LocalSDKColors.current.divider, thickness = 1.dp, modifier = Modifier.padding(horizontal = 12.dp))
+            }
+
+            // Add new card row
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onClickAddCard() }
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment     = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        painter            = painterResource(Res.drawable.add_icon),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(buttonColor.toComposeColor()),
+                        modifier           = Modifier
+                            .size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text       = stringResource(Res.string.add_new_card_cta),
+                        fontSize   = 14.sp,
+                        fontFamily = LocalSDKFonts.current.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        color      = buttonColor.toComposeColor()
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    ChevronIcon()
+                }
             }
         }
     }
@@ -165,7 +221,8 @@ private fun SavedCardRow(
     isSICheckboxEnabled : Boolean,
     onClickDeleteCard : (String, String) -> Unit,
     isBoxPayPayButtonVisible: Boolean,
-    onClickEditCard:(String, String, String) -> Unit
+    onClickEditCard:(String, String, String) -> Unit,
+    surchargeFee : Double?
 ) {
     var isSICheckBoxChecked by remember { mutableStateOf(false) }
 
@@ -176,6 +233,7 @@ private fun SavedCardRow(
                 color        = if (isSelected) Color(0xFFEDF8F4) else LocalSDKColors.current.background,
                 shape        = RoundedCornerShape(12.dp)
             )
+            .clickable { onPress(id) }
             .padding(vertical = 16.dp, horizontal = 12.dp)
     ) {
         // Card info row
@@ -220,8 +278,7 @@ private fun SavedCardRow(
                         fontSize   = 12.sp,
                         color      = LocalSDKColors.current.textSecondary,
                         maxLines   = 1,
-                        overflow   = TextOverflow.Ellipsis,
-                        modifier   = Modifier.clickable { onPress(id) }
+                        overflow   = TextOverflow.Ellipsis
                     )
                 }
                 Text(
@@ -247,9 +304,17 @@ private fun SavedCardRow(
                     fontWeight = FontWeight.Normal,
                     fontSize   = 12.sp,
                     maxLines   = 1,
-                    overflow   = TextOverflow.Ellipsis,
-                    modifier   = Modifier.clickable { onPress(id) }
+                    overflow   = TextOverflow.Ellipsis
                 )
+                if (surchargeFee != null) {
+                    Text(
+                        text       = stringResource(Res.string.extra_applied_as_surcharge, currencySymbol, surchargeFee),
+                        fontFamily = LocalSDKFonts.current.primary,
+                        fontWeight = FontWeight.Medium,
+                        fontSize   = 14.sp,
+                        color      = Color(0xFF32CD32)
+                    )
+                }
             }
 
             RadioButton(

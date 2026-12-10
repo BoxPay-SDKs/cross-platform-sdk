@@ -62,12 +62,14 @@ internal class MainScreenRepoImpl(
     override suspend fun postSavedCardRequest(
         instrumentRef: String,
         isSICheckboxChecked: Boolean,
-        isPaidUsingSwipeToPay: Boolean
+        isPaidUsingSwipeToPay: Boolean,
+        surcharges: List<String>?
     ): ApiResponse<PaymentMethodPostResponse> = withContext(ioDispatcher) {
         apiService.savedCardPostRequest(
             instrumentRef = instrumentRef,
             isSICheckboxClicked = isSICheckboxChecked,
-            isPaidUsingSwipeToPay = isPaidUsingSwipeToPay
+            isPaidUsingSwipeToPay = isPaidUsingSwipeToPay,
+            surcharges = surcharges
         )
     }
 

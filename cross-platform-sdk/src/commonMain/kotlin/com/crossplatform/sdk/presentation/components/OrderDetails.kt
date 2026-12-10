@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -40,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
+import com.crossplatform.sdk.presentation.surchargesFor
 import com.crossplatform.sdk.domain.model.MainScreenModel.OrderItemUiModel
 import com.crossplatform.sdk.domain.model.SurchargeModel
 import com.crossplatform.sdk.presentation.ChevronIcon
@@ -61,7 +59,6 @@ import io.kamel.image.KamelImage
 import io.kamel.image.asyncPainterResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import com.crossplatform.sdk.presentation.theme.LocalSDKColors
 
 @Composable
 internal fun OrderDetails(
@@ -84,35 +81,9 @@ internal fun OrderDetails(
 
     val cardShape = RoundedCornerShape(12.dp)
 
-    val amountAfterSurcharge = remember {
-        mutableStateOf(totalAmount)
-    }
-
-    val filteredSurcharges = remember {
-        mutableStateOf<List<SurchargeModel>>(emptyList())
-    }
-
     val isTablet = isTabletDevice()
-
-    LaunchedEffect(selectedPaymentMethod, selectedNetwork) {
-        filteredSurcharges.value = surchargeDetails.filter { item ->
-            val applicable = item.applicableOn.lowercase().trim()
-            val matches = applicable.isEmpty() ||
-                    (applicable == selectedPaymentMethod.lowercase().trim() && item.network.replace(" ", "").equals(selectedNetwork.replace(" ", ""), true)) ||
-                    (applicable == selectedPaymentMethod.lowercase().trim() && item.network.isBlank())
-
-            if (item.network.equals("UpiQr", true) || item.network.equals("UpiQrOtm", true)) {
-                matches && isTablet
-            } else {
-                matches
-            }
-        }
-
-
-        amountAfterSurcharge.value = filteredSurcharges.value.sumOf { it.amount } + totalAmount
-
-        CheckoutDetailsHandler.setAmount(amountAfterSurcharge.value)
-    }
+    val filteredSurcharges = surchargesFor(surchargeDetails, selectedPaymentMethod, selectedNetwork, isTablet)
+    val amountAfterSurcharge = totalAmount + filteredSurcharges.sumOf { it.amount }
 
     if (isExpanded) {
         // ── Expanded card ────────────────────────────────────────────────────
@@ -264,7 +235,7 @@ internal fun OrderDetails(
             }
 
             // Surcharges — filtered by selectedPaymentMethod
-            filteredSurcharges.value.forEach { item ->
+            filteredSurcharges.forEach { item ->
                 SummaryRow(
                     label = item.title,
                     amount = item.amount,
@@ -296,7 +267,7 @@ internal fun OrderDetails(
                         withStyle(SpanStyle(fontFamily = LocalSDKFonts.current.secondary)) {
                             append(" $currencySymbol")
                         }
-                        append(" ${formatAmount(amountAfterSurcharge.value)}")
+                        append(" ${formatAmount(amountAfterSurcharge)}")
                     },
                     fontSize = 16.sp,
                     color = LocalSDKColors.current.textPrimary,
@@ -333,7 +304,7 @@ internal fun OrderDetails(
                         withStyle(SpanStyle(fontFamily = LocalSDKFonts.current.secondary)) {
                             append(currencySymbol)
                         }
-                        append(" ${formatAmount(amountAfterSurcharge.value)}")
+                        append(" ${formatAmount(amountAfterSurcharge)}")
                     },
                     fontSize = 14.sp,
                     color = LocalSDKColors.current.textPrimary,

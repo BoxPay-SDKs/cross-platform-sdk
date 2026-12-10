@@ -31,6 +31,7 @@
     <string name="express_checkout_title">Express Checkout</string>
     <string name="choose_emi_option_title">Choose EMI Option</string>
     <string name="recommended_title">Recommended</string>
+    <string name="recently_used_title">Recently Used</string>
     <string name="credit_and_debit_card_title">Credit &amp; Debit Cards</string>
     <string name="upi_one_time_mandate_title">UPI One Time Mandate</string>
     <string name="method_limit_reached_label">Limit reached</string>

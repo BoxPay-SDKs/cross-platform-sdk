@@ -31,6 +31,7 @@
     <string name="express_checkout_title">Thanh toán nhanh</string>
     <string name="choose_emi_option_title">Chọn phương thức trả góp</string>
     <string name="recommended_title">Được đề xuất</string>
+    <string name="recently_used_title">Đã dùng gần đây</string>
     <string name="credit_and_debit_card_title">Thẻ tín dụng và ghi nợ</string>
     <string name="upi_one_time_mandate_title">Ủy quyền UPI một lần</string>
     <string name="method_limit_reached_label">Đã đạt giới hạn</string>

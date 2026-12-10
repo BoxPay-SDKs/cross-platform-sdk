@@ -31,6 +31,7 @@
     <string name="express_checkout_title">Paiement express</string>
     <string name="choose_emi_option_title">Choisir une option de paiement échelonné</string>
     <string name="recommended_title">Recommandé</string>
+    <string name="recently_used_title">Utilisé récemment</string>
     <string name="credit_and_debit_card_title">Cartes de crédit et de débit</string>
     <string name="upi_one_time_mandate_title">Mandat UPI unique</string>
     <string name="method_limit_reached_label">Limite atteinte</string>

@@ -31,6 +31,7 @@
     <string name="express_checkout_title">빠른 결제</string>
     <string name="choose_emi_option_title">할부 옵션 선택</string>
     <string name="recommended_title">추천</string>
+    <string name="recently_used_title">최근 사용</string>
     <string name="credit_and_debit_card_title">신용카드 및 체크카드</string>
     <string name="upi_one_time_mandate_title">UPI 1회성 위임</string>
     <string name="method_limit_reached_label">한도 도달</string>

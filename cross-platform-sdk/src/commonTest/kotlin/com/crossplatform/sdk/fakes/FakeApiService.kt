@@ -199,7 +199,8 @@ internal class FakeApiService : ApiService {
     override suspend fun savedCardPostRequest(
         instrumentRef: String,
         isSICheckboxClicked: Boolean?,
-        isPaidUsingSwipeToPay: Boolean
+        isPaidUsingSwipeToPay: Boolean,
+        surcharges: List<String>?
     ): ApiResponse<PaymentMethodPostResponse> {
         lastSavedCardSwipeToPay = isPaidUsingSwipeToPay
         callLog += "savedCardPostRequest($instrumentRef)"

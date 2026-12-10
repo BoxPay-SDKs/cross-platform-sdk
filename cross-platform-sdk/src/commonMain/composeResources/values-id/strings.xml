@@ -31,6 +31,7 @@
     <string name="express_checkout_title">Checkout Cepat</string>
     <string name="choose_emi_option_title">Pilih Opsi Cicilan</string>
     <string name="recommended_title">Direkomendasikan</string>
+    <string name="recently_used_title">Baru digunakan</string>
     <string name="credit_and_debit_card_title">Kartu Kredit &amp; Debit</string>
     <string name="upi_one_time_mandate_title">Mandat UPI Sekali Pakai</string>
     <string name="method_limit_reached_label">Batas tercapai</string>

@@ -366,6 +366,45 @@ internal fun isPresentInSurchargeModel(surchargeModel: List<SurchargeModel>, sel
     return surchargeModel.any { it.applicableOn.lowercase().trim() in methods }
 }
 
+/**
+ * Surcharges to show and charge for [method] / [network]. Entries without an "applicableOn"
+ * always apply; the rest only while their payment method is the one currently open or selected.
+ */
+internal fun surchargesFor(
+    surcharges: List<SurchargeModel>,
+    method: String,
+    network: String,
+    isTablet: Boolean
+): List<SurchargeModel> = surcharges.filter { item ->
+    val applicable = item.applicableOn.lowercase().trim()
+    val matches = applicable.isEmpty() ||
+            (applicable == method.lowercase().trim() &&
+                    (item.network.isBlank() || item.network.replace(" ", "").equals(network.replace(" ", ""), true)) &&
+                    // A saved card has no known classification (credit/debit), so skip those entries
+                    (applicable != "card" || item.classification.isBlank()))
+    val isQrOnly = item.network.equals("UpiQr", true) || item.network.equals("UpiQrOtm", true)
+    matches && (!isQrOnly || isTablet)
+}
+
+internal fun payableAmount(
+    amountWithoutSurcharge: Double,
+    surcharges: List<SurchargeModel>,
+    method: String,
+    network: String,
+    isTablet: Boolean
+): Double = amountWithoutSurcharge + surchargesFor(surcharges, method, network, isTablet).sumOf { it.amount }
+
+/** Extra charged for paying this way, shown under the option. Null when there is none. */
+internal fun methodSurchargeFee(
+    surcharges: List<SurchargeModel>,
+    method: String,
+    network: String,
+    isTablet: Boolean
+): Double? = surchargesFor(surcharges, method, network, isTablet)
+    .filter { it.applicableOn.isNotBlank() }
+    .sumOf { it.amount }
+    .takeIf { it > 0.0 }
+
 internal fun formatPercent(percent : Double) : String {
     return  if (percent % 1.0 == 0.0) {
         percent.toInt().toString()

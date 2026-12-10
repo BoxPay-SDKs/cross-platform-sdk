@@ -49,27 +49,22 @@ internal fun MorePaymentMethods(
     onProceedForward : (instrumentType: String, instrumentValue: String, type: String) -> Unit,
     setSelectedPaymentMethod: (String) -> Unit,
     setSelectedPaymentNetwork: (String) -> Unit,
-    blockedMethods: Set<String> = emptySet()
+    blockedMethods: Set<String> = emptySet(),
+    expandedMethod: String = ""
 ) {
-    val isWalletVisible = remember {
-        mutableStateOf(false)
-    }
-    val isNetBankingVisible = remember {
-        mutableStateOf(false)
-    }
-    val isBNPLVisible = remember {
-        mutableStateOf(false)
-    }
+    val isWalletVisible = expandedMethod == "wallet"
+    val isNetBankingVisible = expandedMethod == "netbanking"
+    val isBNPLVisible = expandedMethod == "buynowpaylater"
     val walletRotation by animateFloatAsState(
-        targetValue = if (isWalletVisible.value) 180f else 0f,
+        targetValue = if (isWalletVisible) 180f else 0f,
         label       = "chevron"
     )
     val bankRotation by animateFloatAsState(
-        targetValue = if (isNetBankingVisible.value) 180f else 0f,
+        targetValue = if (isNetBankingVisible) 180f else 0f,
         label       = "chevron"
     )
     val bnplRotation by animateFloatAsState(
-        targetValue = if (isBNPLVisible.value) 180f else 0f,
+        targetValue = if (isBNPLVisible) 180f else 0f,
         label       = "chevron"
     )
     val selectedWalletId = remember {
@@ -117,15 +112,12 @@ internal fun MorePaymentMethods(
                 },
                 onProceedForward = onProceedForward,
                 rotate = walletRotation,
-                isExpanded = isWalletVisible.value,
+                isExpanded = isWalletVisible,
                 setIsExpanded = {
+                    selectedWalletId.value = ""
                     selectedBankId.value = ""
                     selectedBnplId.value = ""
-                    isNetBankingVisible.value = false
-                    isBNPLVisible.value = false
-                    val newExpandedState = !isWalletVisible.value
-                    isWalletVisible.value = newExpandedState
-                    setSelectedPaymentMethod(if (newExpandedState) "wallet" else "")
+                    setSelectedPaymentMethod(if (isWalletVisible) "" else "wallet")
                 }
             )
             }
@@ -151,15 +143,12 @@ internal fun MorePaymentMethods(
                 },
                 onProceedForward = onProceedForward,
                 rotate = bankRotation,
-                isExpanded = isNetBankingVisible.value,
+                isExpanded = isNetBankingVisible,
                 setIsExpanded = {
                     selectedWalletId.value = ""
+                    selectedBankId.value = ""
                     selectedBnplId.value = ""
-                    isWalletVisible.value = false
-                    isBNPLVisible.value = false
-                    val newExpandedState = !isNetBankingVisible.value
-                    isNetBankingVisible.value = newExpandedState
-                    setSelectedPaymentMethod(if (newExpandedState) "netbanking" else "")
+                    setSelectedPaymentMethod(if (isNetBankingVisible) "" else "netbanking")
                 }
             )
             }
@@ -197,15 +186,12 @@ internal fun MorePaymentMethods(
                 },
                 onProceedForward = onProceedForward,
                 rotate = bnplRotation,
-                isExpanded = isBNPLVisible.value,
+                isExpanded = isBNPLVisible,
                 setIsExpanded = {
                     selectedWalletId.value = ""
                     selectedBankId.value = ""
-                    isWalletVisible.value = false
-                    isNetBankingVisible.value = false
-                    val newExpandedState = !isBNPLVisible.value
-                    isBNPLVisible.value = newExpandedState
-                    setSelectedPaymentMethod(if (newExpandedState) "buynowpaylater" else "")
+                    selectedBnplId.value = ""
+                    setSelectedPaymentMethod(if (isBNPLVisible) "" else "buynowpaylater")
                 }
             )
             }
@@ -218,9 +204,6 @@ internal fun MorePaymentMethods(
                     selectedBankId.value = ""
                     selectedBnplId.value = ""
                     selectedWalletId.value = ""
-                    isNetBankingVisible.value = false
-                    isBNPLVisible.value = false
-                    isWalletVisible.value = false
                     setSelectedPaymentMethod("")
                     onNavigateToPayNow(method.instrumentTypeValue)
                 },

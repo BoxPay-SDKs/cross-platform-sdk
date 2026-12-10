@@ -83,6 +83,12 @@ internal class MainScreenViewModel(
     val cardsRecommendedList = mutableStateOf<List<SelectedPaymentMethod>>(emptyList())
     val appliedOffers = mutableStateOf<List<OfferItem>>(emptyList())
 
+    // The one payment section that is open: null until the user taps one, "" when all are closed.
+    // Held here because Swipe to Pay changes it from outside MainScreen.
+    val openSection = mutableStateOf<String?>(null)
+    val selectedRecommendedInstrumentId = mutableStateOf("")
+    val isSwipeToPaySheetOpen = mutableStateOf(false)
+
     val showNativeOtpBottomSheet = mutableStateOf(false)
     val isNativeOtpInvalid = mutableStateOf(false)
     val minOtpLength = mutableStateOf(0)
@@ -587,6 +593,10 @@ internal class MainScreenViewModel(
 
     fun postSavedCardRequest(instrumentRef : String, isSICheckboxChecked : Boolean, isPaidUsingSwipeToPay: Boolean = false) {
         cardSelectedNetwork.value = cardsRecommendedList.value.find { it.id == instrumentRef }?.brand ?: ""
+        // Covers saved cards, recommended and Swipe to Pay, so each sends the card surcharge it showed
+        val brand = (cardsRecommendedList.value + recommendedList.value)
+            .find { it.id == instrumentRef }?.brand ?: ""
+        val surchargeList = resolveSurchargeList("card", brand)
         viewModelScope.launch {
             isBoxPayAnimationLoading.value = true
             callUiAnalytics(
@@ -594,7 +604,7 @@ internal class MainScreenViewModel(
                 screenName = "MainScreenViewModel",
                 message = "Payment initiated though saved card method and function is postSavedCardRequest"
             )
-            val response = repo.postSavedCardRequest(instrumentRef = instrumentRef, isSICheckboxChecked = isSICheckboxChecked, isPaidUsingSwipeToPay = isPaidUsingSwipeToPay )
+            val response = repo.postSavedCardRequest(instrumentRef = instrumentRef, isSICheckboxChecked = isSICheckboxChecked, isPaidUsingSwipeToPay = isPaidUsingSwipeToPay, surcharges = surchargeList)
             handlePaymentResponse(
                 response = response,
                 isCardPayment = true,
@@ -1089,7 +1099,9 @@ internal class MainScreenViewModel(
             val networkMatches = item.network.isBlank() ||
                     item.network.replace(" ", "").equals(selectedNetwork.replace(" ", ""), true)
 
-            (applicable.isBlank() || methodMatches) && networkMatches
+            val classificationMatches = applicable != "card" || item.classification.isBlank()
+
+            (applicable.isBlank() || methodMatches) && networkMatches && classificationMatches
         }
         return filtered.map { it.surchargeCode }.ifEmpty { null }
     }

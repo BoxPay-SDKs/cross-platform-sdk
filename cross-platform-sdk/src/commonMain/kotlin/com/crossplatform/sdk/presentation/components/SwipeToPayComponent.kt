@@ -1,5 +1,7 @@
 package com.crossplatform.sdk.presentation.components
 
+import crossplatformsdk.cross_platform_sdk.generated.resources.extra_applied_as_surcharge
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -81,7 +83,8 @@ internal fun SwipeToPayComponent(
     toShowOnChangeAddressClick: Boolean,
     toShowAddress: Boolean,
     toShowPersonal: Boolean,
-    logoUrl: String
+    logoUrl: String,
+    surchargeFee: Double? = null
 ) {
     Card(
         modifier = Modifier
@@ -238,10 +241,10 @@ internal fun SwipeToPayComponent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
+                    .heightIn(min = 56.dp)
                     .background(Color(0xFFEDF8F4), RoundedCornerShape(8.dp))
                     .border(1.dp, Color(0xFFEFEFEF), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Logo box
@@ -270,18 +273,32 @@ internal fun SwipeToPayComponent(
 
                 Spacer(Modifier.width(12.dp))
 
-                Text(
-                    text = lastUsedUpi,
-                    color = LocalSDKColors.current.textSecondary,
-                    style = TextStyle(
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        fontFamily = LocalSDKFonts.current.primary
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = lastUsedUpi,
+                        color = LocalSDKColors.current.textSecondary,
+                        style = TextStyle(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFamily = LocalSDKFonts.current.primary
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (surchargeFee != null) {
+                        Text(
+                            text = stringResource(Res.string.extra_applied_as_surcharge, currencySymbol, surchargeFee),
+                            color = Color(0xFF32CD32),
+                            style = TextStyle(
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFamily = LocalSDKFonts.current.primary
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
 
                 RadioButton(
                     selected = true,

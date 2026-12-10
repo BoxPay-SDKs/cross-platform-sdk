@@ -218,7 +218,7 @@ internal class FakeMainScreenRepo : MainScreenRepo {
     override suspend fun fetchRecommendedInstruments(): ApiResponse<List<RecommendedInstrumentsResponse>> =
         recommendedInstrumentsResult
 
-    override suspend fun postSavedCardRequest(instrumentRef: String, isSICheckboxChecked: Boolean, isPaidUsingSwipeToPay: Boolean): ApiResponse<PaymentMethodPostResponse> {
+    override suspend fun postSavedCardRequest(instrumentRef: String, isSICheckboxChecked: Boolean, isPaidUsingSwipeToPay: Boolean, surcharges: List<String>?): ApiResponse<PaymentMethodPostResponse> {
         lastSavedCardSwipeToPay = isPaidUsingSwipeToPay
         return savedCardPostResult
     }

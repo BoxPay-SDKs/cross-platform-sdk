@@ -389,7 +389,8 @@ private fun UpiTab(
             collapsedLabel = "",
             onExpandSectionChanged = {
 
-            }
+            },
+            isCollapsible = false
         )
         Footer()
     }

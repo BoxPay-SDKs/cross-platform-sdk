@@ -31,6 +31,7 @@
     <string name="express_checkout_title">快速结账</string>
     <string name="choose_emi_option_title">选择分期方案</string>
     <string name="recommended_title">推荐</string>
+    <string name="recently_used_title">最近使用</string>
     <string name="credit_and_debit_card_title">信用卡和借记卡</string>
     <string name="upi_one_time_mandate_title">UPI 一次性授权</string>
     <string name="method_limit_reached_label">已达上限</string>
