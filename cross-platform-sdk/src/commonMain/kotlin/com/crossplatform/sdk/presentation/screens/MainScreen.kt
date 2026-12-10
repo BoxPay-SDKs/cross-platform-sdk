@@ -1,5 +1,10 @@
 package com.crossplatform.sdk.presentation.screens
 
+import crossplatformsdk.cross_platform_sdk.generated.resources.ic_timer
+import crossplatformsdk.cross_platform_sdk.generated.resources.recently_used_title
+import com.crossplatform.sdk.presentation.methodSurchargeFee
+import com.crossplatform.sdk.presentation.payableAmount
+import com.crossplatform.sdk.presentation.isTabletDevice
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -164,19 +169,18 @@ internal fun MainScreen(
     }
     val isToastVisible by viewModel.isToastVisible.collectAsStateWithLifecycle()
 
-    val selectedRecommendedInstrumentId = remember {
+    val selectedRecommendedInstrumentId = viewModel.selectedRecommendedInstrumentId
+    val selectedSavedCardId = remember {
         mutableStateOf("")
     }
 
     val selectedUpiInstrumentId = remember {
         mutableStateOf("")
     }
-    val selectedPaymentMethod = remember {
-        mutableStateOf("upi")
-    }
+    val openSectionState = viewModel.openSection
 
     val selectedPaymentNetwork = remember {
-        mutableStateOf("intent")
+        mutableStateOf("")
     }
 
     val expressCheckoutCountryCode = remember {
@@ -292,6 +296,70 @@ internal fun MainScreen(
                         response.methodFlags.isEMIVisible ||
                         response.methodFlags.isBNPLVisible
 
+            val isRecommendedVisible = viewModel.recommendedList.value.isNotEmpty() &&
+                    response.methodFlags.isUPIVisible
+            val defaultSection = when {
+                // A QR requested on load lives inside UPI, so that has to start open
+                showQROnLoad.value && isTabletDevice() && response.methodFlags.isUPIVisible -> "upi"
+                isRecommendedVisible -> "recommended"
+                response.methodFlags.isUPIVisible -> "upi"
+                response.methodFlags.isUPIOtmVisible -> "upionetimemandate"
+                otherPaymentMethodEnabled &&
+                        viewModel.cardsRecommendedList.value.isNotEmpty() -> "card"
+                else -> ""
+            }
+            val openSection = (openSectionState.value ?: defaultSection)
+                .takeUnless { it in blockedMethods } ?: ""
+
+            val selectedRecommended = viewModel.recommendedList.value
+                .find { it.id == selectedRecommendedInstrumentId.value }
+            val selectedRecommendedType = selectedRecommended?.type?.lowercase()
+
+            // Surcharge follows what the user can see: the open section, or the option picked in Recommended
+            val surchargeMethod = when (openSection) {
+                "recommended" -> selectedRecommendedType ?: ""
+                else -> openSection
+            }
+            val isSavedUpiSelected = selectedUpiInstrumentId.value.isNotEmpty() &&
+                    (openSection == "upi" || openSection == "upionetimemandate")
+            val surchargeNetwork = when {
+                surchargeMethod == "card" -> if (openSection == "card") {
+                    viewModel.cardsRecommendedList.value
+                        .find { it.id == selectedSavedCardId.value }?.brand ?: ""
+                } else {
+                    selectedRecommended?.brand ?: ""
+                }
+                isSavedUpiSelected || (openSection == "recommended" && selectedRecommendedType == "upi") -> "Collect"
+                selectedPaymentNetwork.value == "QR" ->
+                    if (openSection == "upionetimemandate") "UpiQrOtm" else "UpiQr"
+                else -> selectedPaymentNetwork.value
+            }
+
+            val isTablet = isTabletDevice()
+            val amountWithoutSurcharge = amountBeforeSurcharge.value - discountAmount.value
+            // Amount before any method-specific surcharge: what other screens and express checkout build on
+            val baseAmount = payableAmount(amountWithoutSurcharge, surchargeDetails.value, "", "", isTablet)
+            val removeMethodSurcharge = { CheckoutDetailsHandler.setAmount(baseAmount) }
+
+            // Runs even when order details are hidden, so the Pay amount always matches the codes sent
+            val isSwipeSheetOpen = viewModel.isSwipeToPaySheetOpen.value
+            LaunchedEffect(surchargeMethod, surchargeNetwork, surchargeDetails.value, amountWithoutSurcharge, boxPayAnimationVisible, isSwipeSheetOpen) {
+                // While Swipe to Pay is open, the total belongs to the instrument in that sheet
+                if (!boxPayAnimationVisible && !isSwipeSheetOpen) {
+                    CheckoutDetailsHandler.setAmount(
+                        payableAmount(amountWithoutSurcharge, surchargeDetails.value, surchargeMethod, surchargeNetwork, isTablet)
+                    )
+                }
+            }
+
+            fun openOnly(section: String) {
+                openSectionState.value = section
+                selectedPaymentNetwork.value = ""
+                selectedUpiInstrumentId.value = ""
+                selectedRecommendedInstrumentId.value = ""
+            }
+            fun toggleSection(section: String) = openOnly(if (openSection == section) "" else section)
+
             val enabledMethods = buildList {
                 if (response.methodFlags.isCardsVisible) add("card")
                 if (response.methodFlags.isWalletVisible) add("wallet")
@@ -339,7 +407,7 @@ internal fun MainScreen(
                     AffirmCheckoutItem(
                         name = "Order total",
                         sku = "order-total",
-                        unitPrice = amount.value,
+                        unitPrice = baseAmount,
                         quantity = 1
                     )
                 ),
@@ -414,7 +482,7 @@ internal fun MainScreen(
                         onClickApplePay = {
                             viewModel.isBoxPayAnimationLoading.value = true
                             expressCheckoutPaymentRequest = ExpressCheckoutPaymentRequest(
-                                amount = amount.value,
+                                amount = baseAmount,
                                 currencyCode = currencyCode,
                                 countryCode = expressCheckoutCountryCode.value,
                             )
@@ -443,7 +511,7 @@ internal fun MainScreen(
                             } else{
                                 viewModel.isBoxPayAnimationLoading.value = true
                                 expressCheckoutPaymentRequest = ExpressCheckoutPaymentRequest(
-                                    amount = amount.value,
+                                    amount = baseAmount,
                                     currencyCode = currencyCode,
                                     countryCode = expressCheckoutCountryCode.value,
                                 )
@@ -473,7 +541,7 @@ internal fun MainScreen(
                                 } else {
                                     viewModel.isBoxPayAnimationLoading.value = true
                                     expressCheckoutPaymentRequest = ExpressCheckoutPaymentRequest(
-                                            amount = amount.value,
+                                            amount = baseAmount,
                                             currencyCode = currencyCode,
                                             countryCode = expressCheckoutCountryCode.value,
                                         )
@@ -510,13 +578,12 @@ internal fun MainScreen(
                         themeColor = buttonColor.value.toComposeColor(),
                         onApply = { offer ->
                             viewModel.removeQRFromView()
-                            val amount = amount.value + discountAmount.value
-                            viewModel.applyOffer(offer.code, amount)
+                            viewModel.applyOffer(offer.code, baseAmount + discountAmount.value)
                             onSetSelectedOfferCode(offer.code)
                         },
                         onRemove = {
                             viewModel.removeQRFromView()
-                            viewModel.removeOffer(discountAmount.value, amount.value)
+                            viewModel.removeOffer(discountAmount.value, baseAmount)
                             onSetSelectedOfferCode("")
                         },
                         onViewAll = {
@@ -530,6 +597,13 @@ internal fun MainScreen(
                 if(viewModel.recommendedList.value.isNotEmpty() && response.methodFlags.isUPIVisible) {
                     SectionTitle(stringResource(Res.string.recommended_title))
                     PaymentSelectorView(
+                        title             = stringResource(Res.string.recently_used_title),
+                        icon              = Res.drawable.ic_timer,
+                        isExpanded        = openSection == "recommended",
+                        setIsExpanded     = {
+                            viewModel.removeQRFromView()
+                            toggleSection("recommended")
+                        },
                         providerList      = viewModel.recommendedList.value,
                         onProceedForward  = { display, instrument, type->
                             viewModel.callUiAnalytics(
@@ -537,7 +611,7 @@ internal fun MainScreen(
                                 screenName = "MainScreen",
                                 message = "Payment Category selected through recommended method"
                             )
-                            val surchargeList = viewModel.resolveSurchargeList( selectedPaymentMethod.value, selectedPaymentNetwork.value,)
+                            val surchargeList = viewModel.resolveSurchargeList(surchargeMethod, surchargeNetwork)
                             if(type.equals("upi", true)) {
                                 viewModel.postUpiCollectRequest(instrumentRef = instrument, type = "upi/collect", shopperVpa = display, surchargeList =  surchargeList)
                             } else {
@@ -548,8 +622,8 @@ internal fun MainScreen(
                         drawableResource = Res.drawable.ic_upi,
                         onClickRadio = {
                             viewModel.removeQRFromView()
+                            openOnly("recommended")
                             selectedRecommendedInstrumentId.value = it
-                            selectedUpiInstrumentId.value = ""
                             viewModel.callUiAnalytics(
                                 event = AnalyticsEvents.PAYMENT_CATEGORY_SELECTED.value,
                                 screenName = "MainScreen",
@@ -561,7 +635,16 @@ internal fun MainScreen(
                         currencySymbol = currencyCode,
                         amount = amount.value,
                         ctaBorderRadius = ctaBorderRadius.value,
-                        selectedId = selectedRecommendedInstrumentId.value
+                        selectedId = selectedRecommendedInstrumentId.value,
+                        surchargeFee = { provider ->
+                            val isUpi = provider.type.equals("upi", true)
+                            methodSurchargeFee(
+                                surchargeDetails.value,
+                                method = if (isUpi) "upi" else "card",
+                                network = if (isUpi) "Collect" else provider.brand,
+                                isTablet = isTablet
+                            )
+                        }
                     )
                 }
 
@@ -577,7 +660,7 @@ internal fun MainScreen(
                                 screenName = "MainScreen",
                                 message = "Payment Category selected through saved upi"
                             )
-                            val surchargeList = viewModel.resolveSurchargeList( selectedPaymentMethod.value, selectedPaymentNetwork.value,)
+                            val surchargeList = viewModel.resolveSurchargeList(surchargeMethod, "Collect")
                             viewModel.postUpiCollectRequest(instrumentRef = instrumentRef, type = "upi/collect", shopperVpa = shopperVpa, surchargeList = surchargeList)
                         },
                         onClickUpiCollectPayButton = {shopperVpa, saveInstrument->
@@ -591,7 +674,7 @@ internal fun MainScreen(
                                 screenName = "MainScreen",
                                 message = "Payment Category selected through upi collect"
                             )
-                            val surchargeList = viewModel.resolveSurchargeList( selectedPaymentMethod.value, selectedPaymentNetwork.value,)
+                            val surchargeList = viewModel.resolveSurchargeList(surchargeMethod, surchargeNetwork)
                             viewModel.postUpiCollectRequest(shopperVpa = shopperVpa, type = "upi/collect", saveInstrument = saveInstrument, surchargeList = surchargeList)
                         },
                         onClickUpiIntentPayButton = {selectedIntent ->
@@ -605,12 +688,12 @@ internal fun MainScreen(
                                 screenName = "MainScreen",
                                 message = "Payment Category selected through intent"
                             )
-                            val surchargeList = viewModel.resolveSurchargeList( selectedPaymentMethod.value, selectedPaymentNetwork.value,)
+                            val surchargeList = viewModel.resolveSurchargeList(surchargeMethod, surchargeNetwork)
                             viewModel.postUpiIntentRequest(selectedIntent = selectedIntent, type = "upi/intent", surchargeList = surchargeList)
                         },
                         onClickUpiQRPayButton = {
                             viewModel.isQRLoaded.value = true
-                            val surchargeList = viewModel.resolveSurchargeList( selectedPaymentMethod.value, selectedPaymentNetwork.value,)
+                            val surchargeList = viewModel.resolveSurchargeList("upi", "UpiQr")
                             viewModel.postUPIQrRequest("upi/qr", surchargeList = surchargeList)
                         },
                         savedUpiList = viewModel.upiRecommendedList.value,
@@ -653,10 +736,8 @@ internal fun MainScreen(
                         onClickIntent = {
                             // no operation
                         },
-                        isExpanded = selectedPaymentMethod.value.equals("upi", true),
-                        setIsExpanded = {
-                            selectedPaymentMethod.value = if (selectedPaymentMethod.value.equals("upi", true)) "" else "upi"
-                        },
+                        isExpanded = openSection == "upi",
+                        setIsExpanded = { toggleSection("upi") },
                         collapsedLabel = stringResource(Res.string.upi_info),
                         onExpandSectionChanged = {
                             selectedPaymentNetwork.value = it
@@ -676,7 +757,7 @@ internal fun MainScreen(
                                 screenName = "MainScreen",
                                 message = "Payment Category selected through saved upi"
                             )
-                            val surchargeList = viewModel.resolveSurchargeList( selectedPaymentMethod.value, selectedPaymentNetwork.value,)
+                            val surchargeList = viewModel.resolveSurchargeList(surchargeMethod, "Collect")
                             viewModel.postUpiCollectRequest(instrumentRef = instrumentRef, type = "upiotm/collect", shopperVpa = shopperVpa, surchargeList = surchargeList)
                         },
                         onClickUpiCollectPayButton = {shopperVpa, saveInstrument->
@@ -690,7 +771,7 @@ internal fun MainScreen(
                                 screenName = "MainScreen",
                                 message = "Payment Category selected through upi collect"
                             )
-                            val surchargeList = viewModel.resolveSurchargeList( selectedPaymentMethod.value, selectedPaymentNetwork.value,)
+                            val surchargeList = viewModel.resolveSurchargeList(surchargeMethod, surchargeNetwork)
                             viewModel.postUpiCollectRequest(shopperVpa = shopperVpa, type = "upiotm/collect", saveInstrument = saveInstrument, surchargeList = surchargeList)
                         },
                         onClickUpiIntentPayButton = {selectedIntent ->
@@ -704,13 +785,13 @@ internal fun MainScreen(
                                 screenName = "MainScreen",
                                 message = "Payment Category selected through intent"
                             )
-                            val surchargeList = viewModel.resolveSurchargeList( selectedPaymentMethod.value, selectedPaymentNetwork.value,)
+                            val surchargeList = viewModel.resolveSurchargeList(surchargeMethod, surchargeNetwork)
                             viewModel.postUpiIntentRequest(selectedIntent = selectedIntent, type = "upiotm/intent", surchargeList = surchargeList)
                         },
                         onClickUpiQRPayButton = {
-                            if(selectedPaymentMethod.value.equals("upionetimemandate", true)) {
+                            if(openSection == "upionetimemandate") {
                                 viewModel.isQRLoaded.value = true
-                                val surchargeList = viewModel.resolveSurchargeList( selectedPaymentMethod.value, selectedPaymentNetwork.value,)
+                                val surchargeList = viewModel.resolveSurchargeList("upionetimemandate", "UpiQrOtm")
                                 viewModel.postUPIQrRequest("upiotm/qr", surchargeList = surchargeList)
                             }
                         },
@@ -754,10 +835,8 @@ internal fun MainScreen(
                         onClickIntent = {
                             // no operation
                         },
-                        isExpanded = selectedPaymentMethod.value.equals("upionetimemandate", true),
-                        setIsExpanded = {
-                            selectedPaymentMethod.value = "upionetimemandate"
-                        },
+                        isExpanded = openSection == "upionetimemandate",
+                        setIsExpanded = { toggleSection("upionetimemandate") },
                         collapsedLabel = stringResource(Res.string.upi_mandate_info),
                         onExpandSectionChanged = {
                             selectedPaymentNetwork.value = it
@@ -789,6 +868,7 @@ internal fun MainScreen(
                                 viewModel.removeQRFromView()
                                 selectedRecommendedInstrumentId.value = ""
                                 selectedUpiInstrumentId.value = ""
+                                removeMethodSurcharge()
                                 viewModel.callUiAnalytics(
                                     event = AnalyticsEvents.PAYMENT_METHOD_SELECTED.value,
                                     screenName = "MainScreen",
@@ -820,6 +900,16 @@ internal fun MainScreen(
                                 showNickNameSaveError.value = false
                     isShowEditNicknameSheet.value = true
                             },
+                            isCollapsible = true,
+                            isExpanded = openSection == "card",
+                            setIsExpanded = {
+                                viewModel.removeQRFromView()
+                                toggleSection("card")
+                            },
+                            onSelectedCardChange = { selectedSavedCardId.value = it },
+                            surchargeFee = { card ->
+                                methodSurchargeFee(surchargeDetails.value, "card", card.brand, isTablet)
+                            },
                         )
                     }
                     SectionTitle(
@@ -849,8 +939,7 @@ internal fun MainScreen(
 //                                    selectedMethod.value = "card"
 //                                    showUpdatedAmountBottomSheet.value = true
 //                                } else{
-                                selectedPaymentNetwork.value = ""
-                                selectedPaymentMethod.value = ""
+                                removeMethodSurcharge()
                                 onProceedCardScreen(false)
 //                                }
                             },
@@ -866,6 +955,7 @@ internal fun MainScreen(
 //                                    selectedMethod.value = "wallet"
 //                                    showUpdatedAmountBottomSheet.value = true
 //                                } else{
+                                    removeMethodSurcharge()
                                     onProceedWalletScreen(false)
 //                                }
                             },
@@ -881,6 +971,7 @@ internal fun MainScreen(
 //                                    selectedMethod.value = "netbanking"
 //                                    showUpdatedAmountBottomSheet.value = true
 //                                } else{
+                                    removeMethodSurcharge()
                                     onProceedNetBankingScreen(false)
 //                                }
                             },
@@ -896,6 +987,7 @@ internal fun MainScreen(
 //                                    selectedMethod.value = "emi"
 //                                    showUpdatedAmountBottomSheet.value = true
 //                                } else{
+                                    removeMethodSurcharge()
                                     onProceedEMIScreen(false)
 //                                }
                             },
@@ -913,12 +1005,13 @@ internal fun MainScreen(
 //                                } else{
 //
 //                                }
+                                removeMethodSurcharge()
                                 onProceedBNPLScreen(false)
                             },
                         savedCardsList = viewModel.cardsRecommendedList.value,
                         surchargeList = surchargeDetails.value,
                         onProceedForward = {  _,instrumentValue,type ->
-                            val surchargeList = viewModel.resolveSurchargeList( selectedPaymentMethod.value, selectedPaymentNetwork.value,)
+                            val surchargeList = viewModel.resolveSurchargeList(surchargeMethod, surchargeNetwork)
                             viewModel.postWalletOrNetBakingRequest(instrumentValue, type, surchargeList)
                         },
                         onNavigateToPayNow = {
@@ -936,9 +1029,8 @@ internal fun MainScreen(
                                 onProceedPayNowScreen(payNowInstrumentRef.value)
                             }
                         },
-                        setSelectedPaymentMethod = {
-                            selectedPaymentMethod.value = it
-                        },
+                        expandedMethod = openSection,
+                        setSelectedPaymentMethod = { openOnly(it) },
                         setSelectedPaymentNetwork = {
                             selectedPaymentNetwork.value = it
                         }
@@ -948,14 +1040,14 @@ internal fun MainScreen(
                 if (isOrderItemDetailsVisible.value) {
                     SectionTitle(stringResource(Res.string.order_details_title))
                     OrderDetails(
-                        totalAmount = amountBeforeSurcharge.value,
+                        totalAmount = amountWithoutSurcharge,
                         itemsArray = response.orderDetails?.items ?: emptyList(),
                         subTotalAmount = response.orderDetails?.subTotalAmount ?: 0.0,
                         shippingAmount = response.orderDetails?.shippingAmount ?: 0.0,
                         taxAmount = response.orderDetails?.taxAmount ?: 0.0,
                         surchargeDetails = surchargeDetails.value,
-                        selectedPaymentMethod = selectedPaymentMethod.value,
-                        selectedNetwork = selectedPaymentNetwork.value,
+                        selectedPaymentMethod = surchargeMethod,
+                        selectedNetwork = surchargeNetwork,
                         currencySymbol = currencyCode,
                         buttonColor = buttonColor.value,
                     )
@@ -1178,7 +1270,7 @@ internal fun MainScreen(
                         )
                     }
                     "revolutpay" -> {
-                        val surchargeList = viewModel.resolveSurchargeList( selectedPaymentMethod.value, selectedPaymentNetwork.value,)
+                        val surchargeList = viewModel.resolveSurchargeList(selectedMethod.value, "")
                         viewModel.onClickRevolutPay(surchargeList)
                     }
                     "paynow" -> {
@@ -1192,7 +1284,11 @@ internal fun MainScreen(
             },
             surchargeDetails = surchargeDetails.value,
             currencySymbol = currencyCode,
-            amount = amount.value,
+            // express checkout must not inherit the open section's surcharge
+            amount = payableAmount(
+                amountBeforeSurcharge.value - discountAmount.value,
+                surchargeDetails.value, "", "", isTabletDevice()
+            ),
             ctaBorderRadius = ctaBorderRadius.value,
             buttonColor = buttonColor.value,
             buttonTextColor = buttonTextColor.value

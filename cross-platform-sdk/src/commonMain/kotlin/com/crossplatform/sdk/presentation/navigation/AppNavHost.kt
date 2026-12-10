@@ -1,5 +1,8 @@
 package com.crossplatform.sdk.presentation.navigation
 
+import com.crossplatform.sdk.presentation.methodSurchargeFee
+import com.crossplatform.sdk.presentation.isTabletDevice
+import com.crossplatform.sdk.presentation.payableAmount
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -437,6 +440,11 @@ internal fun AppNavHost(
             composable(
                 route = Routes.InstantOfferScreen.route,
             ) {
+                // Offers are worked out without any method's surcharge
+                val offerBaseAmount = payableAmount(
+                    amountBeforeSurcharge.value - discountAmount.value,
+                    surchargeDetails.value, "", "", isTabletDevice()
+                )
                 InstantOfferScreen(
                     selectedCode = selectedOfferCode.value,
                     onBackPress = {
@@ -444,13 +452,12 @@ internal fun AppNavHost(
                     },
                     onClickRemove = {
                         selectedOfferCode.value = ""
-                        viewModel.removeOffer(discountAmount.value, amount.value)
+                        viewModel.removeOffer(discountAmount.value, offerBaseAmount)
                         navController.popBackStack()
                     },
                     onClickApply = {
                         selectedOfferCode.value = it
-                        val amount = amount.value + discountAmount.value
-                        viewModel.applyOffer(it, amount)
+                        viewModel.applyOffer(it, offerBaseAmount + discountAmount.value)
                         navController.popBackStack()
                     }
                 )
@@ -473,8 +480,30 @@ internal fun AppNavHost(
             }
         }
     }
+    LaunchedEffect(showSwipeToPay) {
+        viewModel.isSwipeToPaySheetOpen.value = showSwipeToPay
+    }
     if(showSwipeToPay) {
         val firstInstrument = viewModel.recommendedList.value[0]
+        // Swipe to Pay shows the surcharge of its own instrument, not of whatever is open behind it
+        val isUpiInstrument = firstInstrument.type.equals("upi", true)
+        val swipeAmount = payableAmount(
+            amountBeforeSurcharge.value - discountAmount.value,
+            surchargeDetails.value,
+            method = if (isUpiInstrument) "upi" else "card",
+            network = if (isUpiInstrument) "Collect" else firstInstrument.brand,
+            isTablet = isTabletDevice()
+        )
+        val swipeSurchargeFee = methodSurchargeFee(
+            surchargeDetails.value,
+            method = if (isUpiInstrument) "upi" else "card",
+            network = if (isUpiInstrument) "Collect" else firstInstrument.brand,
+            isTablet = isTabletDevice()
+        )
+        // Keep the header total in step with the sheet's Pay amount
+        LaunchedEffect(swipeAmount, amount.value) {
+            CheckoutDetailsHandler.setAmount(swipeAmount)
+        }
         ModalBottomSheet(
             onDismissRequest = {
                 showSwipeToPay = false
@@ -486,7 +515,8 @@ internal fun AppNavHost(
             SwipeToPayComponent(
                 buttonColor = buttonColor.value,
                 buttonTextColor = buttonTextColor.value,
-                amount = amount.value,
+                amount = swipeAmount,
+                surchargeFee = swipeSurchargeFee,
                 currencySymbol = currencyCode,
                 lastUsedUpi = firstInstrument.displayValue,
                 logoUrl = firstInstrument.imageUrl,
@@ -506,11 +536,12 @@ internal fun AppNavHost(
                 },
                 onSwipeComplete = {
                     showSwipeToPay = false
-                    val surchargeList = viewModel.resolveSurchargeList( "upi", "upicollect")
-                    if (firstInstrument.type.equals(
-                            "upi",
-                            true
-                    )) {
+                    // Leave checkout showing the same instrument and amount that was swiped
+                    viewModel.openSection.value = "recommended"
+                    viewModel.selectedRecommendedInstrumentId.value = firstInstrument.id
+                    CheckoutDetailsHandler.setAmount(swipeAmount)
+                    if (isUpiInstrument) {
+                        val surchargeList = viewModel.resolveSurchargeList("upi", "Collect")
                         viewModel.postUpiCollectRequest(
                             instrumentRef = firstInstrument.instrumentType,
                             type = "upi/collect" ,

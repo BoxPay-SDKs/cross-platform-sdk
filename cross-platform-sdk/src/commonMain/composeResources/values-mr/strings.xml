@@ -31,6 +31,7 @@
     <string name="express_checkout_title">एक्सप्रेस चेकआउट</string>
     <string name="choose_emi_option_title">ईएमआय पर्याय निवडा</string>
     <string name="recommended_title">शिफारस केलेले</string>
+    <string name="recently_used_title">अलीकडे वापरलेले</string>
     <string name="credit_and_debit_card_title">क्रेडिट आणि डेबिट कार्ड्स</string>
     <string name="upi_one_time_mandate_title">UPI वन टाइम मॅंडेट</string>
     <string name="method_limit_reached_label">मर्यादा पूर्ण झाली</string>

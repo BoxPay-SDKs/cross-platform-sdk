@@ -366,6 +366,50 @@ internal fun isPresentInSurchargeModel(surchargeModel: List<SurchargeModel>, sel
     return surchargeModel.any { it.applicableOn.lowercase().trim() in methods }
 }
 
+/**
+ * The surcharges that apply to paying by [method] / [network]. This is the only filter: the amount
+ * shown and the codes sent with the request both come from it, so they cannot drift apart.
+ * Entries without an "applicableOn" apply to every method, the rest only to their own.
+ */
+internal fun surchargesFor(
+    surcharges: List<SurchargeModel>,
+    method: String,
+    network: String,
+    isTablet: Boolean
+): List<SurchargeModel> {
+    val methods = surchargeApplicableOn(method)
+    return surcharges.filter { item ->
+        val applicable = item.applicableOn.lowercase().trim()
+        val methodMatches = applicable.isEmpty() || applicable in methods
+        val networkMatches = item.network.isBlank() ||
+                item.network.replace(" ", "").equals(network.replace(" ", ""), true)
+        // A saved card has no known classification (credit/debit), so skip those entries
+        val classificationMatches = applicable != "card" || item.classification.isBlank()
+        // QR is only offered on tablets
+        val isQrOnly = item.network.equals("UpiQr", true) || item.network.equals("UpiQrOtm", true)
+        methodMatches && networkMatches && classificationMatches && (isTablet || !isQrOnly)
+    }
+}
+
+internal fun payableAmount(
+    amountWithoutSurcharge: Double,
+    surcharges: List<SurchargeModel>,
+    method: String,
+    network: String,
+    isTablet: Boolean
+): Double = amountWithoutSurcharge + surchargesFor(surcharges, method, network, isTablet).sumOf { it.amount }
+
+/** Extra charged for paying this way, shown under the option. Null when there is none. */
+internal fun methodSurchargeFee(
+    surcharges: List<SurchargeModel>,
+    method: String,
+    network: String,
+    isTablet: Boolean
+): Double? = surchargesFor(surcharges, method, network, isTablet)
+    .filter { it.applicableOn.isNotBlank() }
+    .sumOf { it.amount }
+    .takeIf { it > 0.0 }
+
 internal fun formatPercent(percent : Double) : String {
     return  if (percent % 1.0 == 0.0) {
         percent.toInt().toString()

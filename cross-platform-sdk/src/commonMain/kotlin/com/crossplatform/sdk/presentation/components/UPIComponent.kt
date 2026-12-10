@@ -122,7 +122,8 @@ internal fun UPIComponent(
     isExpanded : Boolean,
     setIsExpanded : () -> Unit,
     collapsedLabel : String,
-    onExpandSectionChanged : (String) -> Unit
+    onExpandSectionChanged : (String) -> Unit,
+    isCollapsible : Boolean = true
 ) {
     val isSaveInstrumentCheckBoxClicked = remember {
         mutableStateOf(false)
@@ -183,8 +184,25 @@ internal fun UPIComponent(
         }
     }
 
-    LaunchedEffect(expandedUpiSection) {
-        onExpandSectionChanged(expandedUpiSection.name) // "NONE" / "INTENT" / "COLLECT" / "QR"
+    // Opening the section also opens the UPI apps row, so it never looks closed while
+    // its surcharge is applied. Closing it resets the inner choice (and stops QR polling).
+    LaunchedEffect(isExpanded, installed.value) {
+        if (!isCollapsible) return@LaunchedEffect
+        if (!isExpanded) {
+            expandedUpiSection = UpiSection.NONE
+            selectedIntent     = ""
+            upiCollectError    = false
+        } else if (expandedUpiSection == UpiSection.NONE && selectedId.isBlank() &&
+            (methodFlags.isUPIIntentVisible || methodFlags.isUPIOtmIntentVisible) &&
+            (installed.value.isNotEmpty() || !isIosDevice)
+        ) {
+            expandedUpiSection = UpiSection.INTENT
+        }
+    }
+
+    LaunchedEffect(isExpanded, expandedUpiSection) {
+        // Only the open component reports, so UPI and UPI mandate don't overwrite each other
+        if (isExpanded) onExpandSectionChanged(expandedUpiSection.name) // "NONE" / "INTENT" / "COLLECT" / "QR"
     }
 
     LaunchedEffect(expandedUpiSection) {
@@ -233,8 +251,47 @@ internal fun UPIComponent(
             .clip(RoundedCornerShape(12.dp))
             .border(1.dp, LocalSDKColors.current.divider, RoundedCornerShape(12.dp))
             .background(LocalSDKColors.current.background)
-            .padding(bottom = 12.dp)
+            // A collapsed card is only its header, which brings its own bottom padding
+            .padding(bottom = if (isExpanded) 12.dp else 0.dp)
     ) {
+
+        if (isCollapsible) {
+            Row(
+                modifier = Modifier.clickable{setIsExpanded()}.fillMaxWidth()
+                    .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = if (isExpanded) 0.dp else 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Image(
+                    painter            = painterResource(Res.drawable.ic_upi),
+                    contentDescription = collapsedLabel,
+                    modifier           = Modifier.size(32.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = collapsedLabel,
+                    fontSize = 14.sp,
+                    color = LocalSDKColors.current.textPrimary,
+                    fontFamily = LocalSDKFonts.current.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                Spacer(Modifier.weight(1f))
+                Image(
+                    painter            = painterResource(Res.drawable.chervon_down),
+                    contentDescription = null,
+                    colorFilter        = ColorFilter.tint(LocalSDKColors.current.textSecondary),
+                    modifier           = Modifier
+                        .size(width = 20.dp, height = 30.dp)
+                        .rotate(rotation)
+                )
+            }
+            if (isExpanded) {
+                HorizontalDivider(
+                    color    = LocalSDKColors.current.divider,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+            }
+        }
 
         if(isExpanded) {
             // --- Saved UPI Array ---
@@ -662,35 +719,6 @@ internal fun UPIComponent(
                         )
                     }
                 }
-            }
-        } else {
-            Row(
-                modifier = Modifier.clickable{setIsExpanded()}.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    painter            = painterResource(Res.drawable.ic_upi),
-                    contentDescription = collapsedLabel,
-                    modifier           = Modifier.size(32.dp),
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = collapsedLabel,
-                    fontSize = 14.sp,
-                    color = LocalSDKColors.current.textPrimary,
-                    fontFamily = LocalSDKFonts.current.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
-
-                Spacer(Modifier.weight(1f))
-                Image(
-                    painter            = painterResource(Res.drawable.chervon_down),
-                    contentDescription = null,
-                    colorFilter        = ColorFilter.tint(LocalSDKColors.current.textSecondary),
-                    modifier           = Modifier
-                        .size(width = 20.dp, height = 30.dp)
-                        .rotate(rotation)
-                )
             }
         }
     }

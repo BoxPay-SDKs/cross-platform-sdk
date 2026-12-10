@@ -35,7 +35,6 @@ import crossplatformsdk.cross_platform_sdk.generated.resources.view_more_cta
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import com.crossplatform.sdk.presentation.theme.LocalSDKColors
 
 @Composable
 internal fun ExpandablePaymentSection(
@@ -76,8 +75,8 @@ internal fun ExpandablePaymentSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(LocalSDKColors.current.background)
-                .padding(start = 16.dp, bottom = 12.dp, top = 12.dp, end = 10.dp)
-                .clickable { setIsExpanded() },
+                .clickable { setIsExpanded() }
+                .padding(start = 16.dp, bottom = 12.dp, top = 12.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Image(

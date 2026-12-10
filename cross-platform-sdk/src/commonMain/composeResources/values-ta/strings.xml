@@ -31,6 +31,7 @@
     <string name="express_checkout_title">விரைவு செக்அவுட்</string>
     <string name="choose_emi_option_title">EMI விருப்பத்தைத் தேர்ந்தெடுக்கவும்</string>
     <string name="recommended_title">பரிந்துரைக்கப்படுகிறது</string>
+    <string name="recently_used_title">சமீபத்தில் பயன்படுத்தியவை</string>
     <string name="credit_and_debit_card_title">கிரெடிட் மற்றும் டெபிட் கார்டுகள்</string>
     <string name="upi_one_time_mandate_title">UPI ஒரு முறை மேன்டேட்</string>
     <string name="method_limit_reached_label">வரம்பு எட்டப்பட்டது</string>

@@ -33,7 +33,7 @@ import com.crossplatform.sdk.presentation.sharedContext.AutoRefundHandler
 import com.crossplatform.sdk.presentation.sharedContext.fetchStatusWithAutoRefund
 import com.crossplatform.sdk.presentation.sharedContext.handlePaymentResponse
 import com.crossplatform.sdk.presentation.sharedContext.handleUpiCollectFetchStatus
-import com.crossplatform.sdk.presentation.surchargeApplicableOn
+import com.crossplatform.sdk.presentation.surchargesFor
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -82,6 +82,12 @@ internal class MainScreenViewModel(
     val upiRecommendedList = mutableStateOf<List<SelectedPaymentMethod>>(emptyList())
     val cardsRecommendedList = mutableStateOf<List<SelectedPaymentMethod>>(emptyList())
     val appliedOffers = mutableStateOf<List<OfferItem>>(emptyList())
+
+    // The one payment section that is open: null until the user taps one, "" when all are closed.
+    // Held here because Swipe to Pay changes it from outside MainScreen.
+    val openSection = mutableStateOf<String?>(null)
+    val selectedRecommendedInstrumentId = mutableStateOf("")
+    val isSwipeToPaySheetOpen = mutableStateOf(false)
 
     val showNativeOtpBottomSheet = mutableStateOf(false)
     val isNativeOtpInvalid = mutableStateOf(false)
@@ -587,6 +593,10 @@ internal class MainScreenViewModel(
 
     fun postSavedCardRequest(instrumentRef : String, isSICheckboxChecked : Boolean, isPaidUsingSwipeToPay: Boolean = false) {
         cardSelectedNetwork.value = cardsRecommendedList.value.find { it.id == instrumentRef }?.brand ?: ""
+        // Covers saved cards, recommended and Swipe to Pay, so each sends the card surcharge it showed
+        val brand = (cardsRecommendedList.value + recommendedList.value)
+            .find { it.id == instrumentRef }?.brand ?: ""
+        val surchargeList = resolveSurchargeList("card", brand)
         viewModelScope.launch {
             isBoxPayAnimationLoading.value = true
             callUiAnalytics(
@@ -594,7 +604,7 @@ internal class MainScreenViewModel(
                 screenName = "MainScreenViewModel",
                 message = "Payment initiated though saved card method and function is postSavedCardRequest"
             )
-            val response = repo.postSavedCardRequest(instrumentRef = instrumentRef, isSICheckboxChecked = isSICheckboxChecked, isPaidUsingSwipeToPay = isPaidUsingSwipeToPay )
+            val response = repo.postSavedCardRequest(instrumentRef = instrumentRef, isSICheckboxChecked = isSICheckboxChecked, isPaidUsingSwipeToPay = isPaidUsingSwipeToPay, surcharges = surchargeList)
             handlePaymentResponse(
                 response = response,
                 isCardPayment = true,
@@ -1078,21 +1088,13 @@ internal class MainScreenViewModel(
     fun resolveSurchargeList(
         selectedMethod: String,
         selectedNetwork: String = ""
-    ): List<String>? {
-        val surcharges = CheckoutDetailsHandler.surchargeDetailsFlow.value
-        val filtered = surcharges.filter { item ->
-            val applicable = item.applicableOn.lowercase().trim()
-
-            val methodMatches = applicable.isNotEmpty() &&
-                    applicable in surchargeApplicableOn(selectedMethod)
-
-            val networkMatches = item.network.isBlank() ||
-                    item.network.replace(" ", "").equals(selectedNetwork.replace(" ", ""), true)
-
-            (applicable.isBlank() || methodMatches) && networkMatches
-        }
-        return filtered.map { it.surchargeCode }.ifEmpty { null }
-    }
+    ): List<String>? = surchargesFor(
+        surcharges = CheckoutDetailsHandler.surchargeDetailsFlow.value,
+        method = selectedMethod,
+        network = selectedNetwork,
+        // A QR network is only ever requested from the tablet QR section
+        isTablet = true
+    ).map { it.surchargeCode }.ifEmpty { null }
 
     fun postEditSavedCard(
         instrumentRef: String,
