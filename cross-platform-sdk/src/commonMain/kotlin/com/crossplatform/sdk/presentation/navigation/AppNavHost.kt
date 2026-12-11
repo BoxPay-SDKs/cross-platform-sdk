@@ -424,6 +424,8 @@ internal fun AppNavHost(
             ) { backStackEntry ->
                 val isAutoNavigationEnabled = backStackEntry.arguments?.getBoolean("isAutoNavigationEnabled") ?: false
                 WalletScreen(
+                    // Auto navigation skips the express buttons, so the list has to keep every wallet
+                    hiddenBrands = if (isAutoNavigationEnabled) emptySet() else viewModel.expressWalletBrands.value,
                     onBackPress = {
                         if(!surchargeDetails.value.isEmpty()) {
                             CheckoutDetailsHandler.setAmount(amountBeforeSurcharge.value)

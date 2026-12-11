@@ -86,6 +86,8 @@ internal class MainScreenViewModel(
     // The one payment section that is open: null until the user taps one, "" when all are closed.
     // Held here because Swipe to Pay changes it from outside MainScreen.
     val openSection = mutableStateOf<String?>(null)
+    // Wallet brands currently shown as express checkout buttons
+    val expressWalletBrands = mutableStateOf<Set<String>>(emptySet())
     val selectedRecommendedInstrumentId = mutableStateOf("")
     val isSwipeToPaySheetOpen = mutableStateOf(false)
 

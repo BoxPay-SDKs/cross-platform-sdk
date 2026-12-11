@@ -1,6 +1,7 @@
 package com.crossplatform.sdk.presentation
 
 import androidx.compose.ui.graphics.Color
+import com.crossplatform.sdk.domain.model.SelectedPaymentMethod
 import com.crossplatform.sdk.BuildKonfig
 import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
 import com.crossplatform.sdk.data.handler.UserDataHandler
@@ -340,6 +341,9 @@ internal fun buildAddressString(): String {
     else
         "$address1, $city, $state, $postalCode"
 }
+
+internal fun List<SelectedPaymentMethod>.withoutBrands(brands: Set<String>): List<SelectedPaymentMethod> =
+    filterNot { method -> brands.any { it.equals(method.brand, ignoreCase = true) } }
 
 internal fun surchargeApplicableOn(method: String): Set<String> {
     val m = method.lowercase().trim()

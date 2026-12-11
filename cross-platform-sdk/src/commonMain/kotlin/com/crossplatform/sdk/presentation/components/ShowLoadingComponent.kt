@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +40,9 @@ internal fun ShowLoadingComponent(modifier: Modifier) {
             Res.readBytes("files/BoxPayLogo.json").decodeToString()
         )
     }
+    // The logo's blue is hard to see on the dark background, so it gets a white circle behind it
+    val logoBackground =
+        if (LocalSDKColors.current.isDark) Modifier.background(Color.White, CircleShape) else Modifier
     Column(
         modifier            = modifier
             .background(LocalSDKColors.current.background),
@@ -50,7 +55,7 @@ internal fun ShowLoadingComponent(modifier: Modifier) {
                 iterations = Compottie.IterateForever
             ),
             contentDescription = "Lottie animation",
-            modifier = Modifier.size(96.dp)
+            modifier = Modifier.size(96.dp).then(logoBackground)
         )
         Text(
             text       = stringResource(Res.string.loading_info),
