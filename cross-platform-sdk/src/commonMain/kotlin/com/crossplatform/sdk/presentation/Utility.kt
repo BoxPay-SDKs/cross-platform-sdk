@@ -350,6 +350,28 @@ internal fun surchargeApplicableOn(method: String): Set<String> {
     return if (m == "googlepay" || m == "applepay") setOf(m, "wallet") else setOf(m)
 }
 
+/** [total] without the surcharges added for paying by [method]. */
+internal fun amountWithoutExpressSurcharge(
+    total: Double,
+    surcharges: List<SurchargeModel>,
+    method: String
+): Double {
+    val methods = surchargeApplicableOn(method)
+    return total - surcharges
+        .filter { it.applicableOn.lowercase().trim() in methods }
+        .sumOf { it.amount }
+}
+
+/**
+ * Whether the total may be worked out again. Not while a payment is loading or the Swipe to Pay
+ * sheet owns it, and never once paid: the success screen and receipt show what was charged.
+ */
+internal fun canRecalculateAmount(
+    isLoading: Boolean,
+    isSwipeSheetOpen: Boolean,
+    isPaid: Boolean
+): Boolean = !isLoading && !isSwipeSheetOpen && !isPaid
+
 internal fun buildGooglePayLineItems(
     surcharges: List<SurchargeModel>,
     totalAmount: Double,

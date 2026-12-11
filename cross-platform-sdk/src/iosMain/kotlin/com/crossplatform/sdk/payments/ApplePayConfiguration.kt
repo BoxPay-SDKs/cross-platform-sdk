@@ -8,7 +8,10 @@ package com.crossplatform.sdk.payments
  *
  *     ApplePayConfiguration.shared.merchantIdentifier = "merchant.com.example.app"
  *
- * A merchantIdentifier sent by the BoxPay session takes priority over this one.
+ * Alternatively, add the string key `BoxPayApplePayMerchantIdentifier` to the app's Info.plist.
+ *
+ * Priority: the BoxPay session, then this property, then Info.plist. With none of them set,
+ * Apple Pay does not open and the shopper is asked to choose another method.
  */
 object ApplePayConfiguration {
     var merchantIdentifier: String? = null

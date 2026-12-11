@@ -250,4 +250,6 @@
     <string name="edit_card_nickname_error">无法更新昵称，请重试。</string>
     <string name="nickname_invalid_chars">仅可使用字母、数字、空格以及 . _ \' -</string>
     <string name="nickname_looks_like_card">昵称不能与卡号相似</string>
+    <string name="apple_pay_unavailable_header">Apple Pay 无法使用</string>
+    <string name="apple_pay_unavailable_desc">无法打开 Apple Pay。请选择其他支付方式。</string>
 </resources>

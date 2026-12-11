@@ -35,6 +35,11 @@ import kotlin.collections.component1
 import kotlin.collections.component2
 import androidx.compose.ui.graphics.ImageBitmap
 import com.crossplatform.sdk.domain.handler.AffirmExpressCheckoutConfig
+import com.crossplatform.sdk.domain.handler.ApplePayCapability
+import com.crossplatform.sdk.domain.handler.ApplePayNetwork
+import com.crossplatform.sdk.domain.handler.applePayCapabilitiesFor
+import com.crossplatform.sdk.domain.handler.applePayNetworksFor
+import com.crossplatform.sdk.domain.handler.firstNonBlank
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import com.crossplatform.sdk.domain.handler.ApplePayExpressCheckoutConfig
 import com.crossplatform.sdk.domain.handler.ExpressCheckoutPaymentHandler
@@ -45,6 +50,7 @@ import com.crossplatform.sdk.domain.handler.RevolutPayExpressCheckoutConfig
 import com.crossplatform.sdk.domain.model.CardEncryption
 import com.crossplatform.sdk.payments.AffirmBridgeRegistry
 import com.crossplatform.sdk.payments.AffirmExecutorItem
+import com.crossplatform.sdk.payments.ApplePayConfiguration
 import com.crossplatform.sdk.payments.RevolutPayBridgeRegistry
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.addressOf
@@ -61,12 +67,18 @@ import platform.CoreFoundation.CFDictionaryAddValue
 import platform.CoreFoundation.CFDictionaryCreateMutable
 import platform.CoreFoundation.CFErrorRefVar
 import platform.PassKit.PKMerchantCapability3DS
+import platform.PassKit.PKMerchantCapabilityCredit
+import platform.PassKit.PKMerchantCapabilityDebit
+import platform.PassKit.PKMerchantCapabilityEMV
 import platform.PassKit.PKPayment
 import platform.PassKit.PKPaymentAuthorizationController
 import platform.PassKit.PKPaymentAuthorizationControllerDelegateProtocol
 import platform.PassKit.PKPaymentAuthorizationResult
 import platform.PassKit.PKPaymentAuthorizationStatus
 import platform.PassKit.PKPaymentNetworkAmex
+import platform.PassKit.PKPaymentNetworkDiscover
+import platform.PassKit.PKPaymentNetworkJCB
+import platform.PassKit.PKPaymentNetworkMaestro
 import platform.PassKit.PKPaymentNetworkMasterCard
 import platform.PassKit.PKPaymentNetworkVisa
 import platform.PassKit.PKPaymentRequest
@@ -74,13 +86,6 @@ import platform.PassKit.PKPaymentSummaryItem
 import platform.UIKit.UIImage
 import platform.UIKit.UIImageWriteToSavedPhotosAlbum
 import platform.darwin.NSObject
-import com.crossplatform.sdk.payments.ApplePayConfiguration
-import platform.PassKit.PKMerchantCapabilityCredit
-import platform.PassKit.PKMerchantCapabilityDebit
-import platform.PassKit.PKMerchantCapabilityEMV
-import platform.PassKit.PKPaymentNetworkDiscover
-import platform.PassKit.PKPaymentNetworkJCB
-import platform.PassKit.PKPaymentNetworkMaestro
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 import kotlin.math.roundToLong
@@ -279,9 +284,8 @@ internal class IosPaymentHandler() : ExpressCheckoutPaymentHandler {
 
     // PassKit holds its delegate weakly, so keep both alive until the sheet closes.
     private companion object {
-        // Used only when neither the session nor the host app provides one.
-        const val FALLBACK_MERCHANT_IDENTIFIER = "merchant.com.globehunters.global"
-        const val FALLBACK_COUNTRY_CODE = "US"
+        // Lets a host app set its merchant ID without code; see README.md.
+        const val MERCHANT_IDENTIFIER_PLIST_KEY = "BoxPayApplePayMerchantIdentifier"
 
         var activeController: PKPaymentAuthorizationController? = null
         var activeDelegate: PaymentDelegate? = null
@@ -302,19 +306,23 @@ internal class IosPaymentHandler() : ExpressCheckoutPaymentHandler {
         config: ApplePayExpressCheckoutConfig,
         onResult: (ExpressCheckoutPaymentResult) -> Unit
     ) {
-        if (activeController != null) return // a sheet is already open
+        // A sheet is already open. Answer anyway so the caller's loader does not stay up.
+        if (activeController != null) return onResult(ExpressCheckoutPaymentResult.Cancelled)
 
-        val identifier = config.merchantIdentifier?.takeIf { it.isNotBlank() }
-            ?: ApplePayConfiguration.merchantIdentifier?.takeIf { it.isNotBlank() }
-            ?: FALLBACK_MERCHANT_IDENTIFIER
+        val identifier = firstNonBlank(
+            config.merchantIdentifier,
+            ApplePayConfiguration.merchantIdentifier,
+            NSBundle.mainBundle.objectForInfoDictionaryKey(MERCHANT_IDENTIFIER_PLIST_KEY) as? String
+        ) ?: return unavailable("Apple Pay merchant identifier is not configured", onResult)
+        val country = firstNonBlank(config.countryCode, request.countryCode)
+            ?: return unavailable("Apple Pay country code is missing", onResult)
 
         val totalLabel = config.merchantName.ifBlank { request.totalLabel }
         val pkRequest = PKPaymentRequest().apply {
             merchantIdentifier = identifier
             supportedNetworks = applePayNetworks(config.supportedNetworks)
             merchantCapabilities = applePayCapabilities(config.merchantCapabilities)
-            countryCode = config.countryCode?.takeIf { it.isNotBlank() }
-                ?: request.countryCode.ifBlank { FALLBACK_COUNTRY_CODE }
+            countryCode = country
             currencyCode = request.currencyCode
             // The last summary item is the total that is charged.
             paymentSummaryItems = request.lineItems.map { summaryItem(it.label, it.amount) } +
@@ -337,10 +345,15 @@ internal class IosPaymentHandler() : ExpressCheckoutPaymentHandler {
                 dispatch_async(dispatch_get_main_queue()) {
                     activeController = null
                     activeDelegate = null
-                    onResult(ExpressCheckoutPaymentResult.Failure("Could not present Apple Pay sheet"))
+                    unavailable("Could not present Apple Pay sheet", onResult)
                 }
             }
         }
+    }
+
+    private fun unavailable(reason: String, onResult: (ExpressCheckoutPaymentResult) -> Unit) {
+        NSLog("BoxPay: $reason")
+        onResult(ExpressCheckoutPaymentResult.Failure(reason, canUseAnotherMethod = true))
     }
 
     private fun summaryItem(label: String, amount: Double) =
@@ -352,28 +365,24 @@ internal class IosPaymentHandler() : ExpressCheckoutPaymentHandler {
 
     // 3DS is mandatory; the others are added when the session asks for them.
     private fun applePayCapabilities(names: List<String>) =
-        names.fold(PKMerchantCapability3DS) { capabilities, name ->
-            when (name.lowercase()) {
-                "supportsemv" -> capabilities or PKMerchantCapabilityEMV
-                "supportscredit" -> capabilities or PKMerchantCapabilityCredit
-                "supportsdebit" -> capabilities or PKMerchantCapabilityDebit
-                else -> capabilities
+        applePayCapabilitiesFor(names).fold(PKMerchantCapability3DS) { capabilities, capability ->
+            capabilities or when (capability) {
+                ApplePayCapability.EMV -> PKMerchantCapabilityEMV
+                ApplePayCapability.CREDIT -> PKMerchantCapabilityCredit
+                ApplePayCapability.DEBIT -> PKMerchantCapabilityDebit
             }
         }
 
     private fun applePayNetworks(names: List<String>) =
-        names.mapNotNull {
-            when (it.lowercase().replace(" ", "")) {
-                "visa" -> PKPaymentNetworkVisa
-                "mastercard" -> PKPaymentNetworkMasterCard
-                "amex", "americanexpress" -> PKPaymentNetworkAmex
-                "discover" -> PKPaymentNetworkDiscover
-                "jcb" -> PKPaymentNetworkJCB
-                "maestro" -> PKPaymentNetworkMaestro
-                else -> null
+        applePayNetworksFor(names).map {
+            when (it) {
+                ApplePayNetwork.VISA -> PKPaymentNetworkVisa
+                ApplePayNetwork.MASTERCARD -> PKPaymentNetworkMasterCard
+                ApplePayNetwork.AMEX -> PKPaymentNetworkAmex
+                ApplePayNetwork.DISCOVER -> PKPaymentNetworkDiscover
+                ApplePayNetwork.JCB -> PKPaymentNetworkJCB
+                ApplePayNetwork.MAESTRO -> PKPaymentNetworkMaestro
             }
-        }.ifEmpty {
-            listOf(PKPaymentNetworkVisa, PKPaymentNetworkMasterCard, PKPaymentNetworkAmex)
         }
 
     override fun launchAffirm(
@@ -450,6 +459,7 @@ private class PaymentDelegate(
         val token = didAuthorizePayment.token.paymentData.toByteArray().decodeToString()
         // paymentData is empty on the simulator
         val hasToken = token.isNotBlank()
+        if (!hasToken) NSLog("BoxPay: Apple Pay token is empty. Expected on the Simulator; use a real device.")
         result = if (hasToken) ExpressCheckoutPaymentResult.Success(applePayToken = token)
         else ExpressCheckoutPaymentResult.Failure("Apple Pay returned an empty payment token")
 

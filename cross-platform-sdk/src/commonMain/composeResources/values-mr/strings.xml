@@ -250,4 +250,6 @@
     <string name="edit_card_nickname_error">टोपणनाव अपडेट करता आले नाही. कृपया पुन्हा प्रयत्न करा.</string>
     <string name="nickname_invalid_chars">फक्त अक्षरे, अंक, स्पेस आणि . _ \' - वापरा</string>
     <string name="nickname_looks_like_card">टोपणनाव कार्ड क्रमांकासारखे दिसू नये</string>
+    <string name="apple_pay_unavailable_header">Apple Pay उपलब्ध नाही</string>
+    <string name="apple_pay_unavailable_desc">Apple Pay उघडता आले नाही. कृपया दुसरी पेमेंट पद्धत निवडा.</string>
 </resources>

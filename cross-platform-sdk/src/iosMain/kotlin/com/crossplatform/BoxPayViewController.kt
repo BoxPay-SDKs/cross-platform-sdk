@@ -39,7 +39,10 @@ fun BoxPayViewController(
     themeMode: BoxPayThemeMode = BoxPayThemeMode.SYSTEM,
 ) = ComposeUIViewController(
     // Don't crash host apps whose Info.plist lacks CADisableMinimumFrameDurationOnPhone.
-    configure = { enforceStrictPlistSanityCheck = false }
+    configure = {
+        enforceStrictPlistSanityCheck = false
+        warnIfHighRefreshRateKeyMissing()
+    }
 ) {
     CommonSDKDismissHandler.setCloseSDK { onDismiss() }
     DisposableEffect(Unit) { onDispose { CommonSDKDismissHandler.releaseSession() } }

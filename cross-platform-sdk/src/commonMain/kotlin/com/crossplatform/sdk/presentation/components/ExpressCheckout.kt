@@ -131,7 +131,7 @@ private fun ApplePayButton(
         Image(
             painter = painterResource(Res.drawable.ic_apple_pay),
             modifier = Modifier.size(32.dp),
-            contentDescription = "apple pay ",
+            contentDescription = "apple pay",
             colorFilter = ColorFilter.tint(contentColor)
         )
         Text("Pay", color = contentColor, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, fontFamily = LocalSDKFonts.current.primary)

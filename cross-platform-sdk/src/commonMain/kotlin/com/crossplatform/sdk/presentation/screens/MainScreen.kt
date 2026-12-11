@@ -41,6 +41,7 @@ import com.crossplatform.sdk.domain.handler.ExpressCheckoutPaymentRequest
 import com.crossplatform.sdk.domain.handler.ExpressCheckoutPaymentResult
 import com.crossplatform.sdk.domain.handler.GooglePayExpressCheckoutConfig
 import com.crossplatform.sdk.domain.handler.RevolutPayExpressCheckoutConfig
+import com.crossplatform.sdk.domain.handler.handleApplePayResult
 import com.crossplatform.sdk.domain.model.TransactionStatusEnum
 import com.crossplatform.sdk.presentation.SectionTitle
 import com.crossplatform.sdk.presentation.UiState
@@ -63,7 +64,8 @@ import com.crossplatform.sdk.presentation.getAffirmAddress
 import com.crossplatform.sdk.presentation.buildGooglePayLineItems
 import com.crossplatform.sdk.presentation.components.NativeOTPBottomSheet
 import com.crossplatform.sdk.presentation.isPresentInSurchargeModel
-import com.crossplatform.sdk.presentation.surchargeApplicableOn
+import com.crossplatform.sdk.presentation.amountWithoutExpressSurcharge
+import com.crossplatform.sdk.presentation.canRecalculateAmount
 import com.crossplatform.sdk.presentation.withoutBrands
 import com.crossplatform.sdk.domain.handler.ExpressCheckoutLineItem
 import com.crossplatform.sdk.presentation.launchUpiIntent
@@ -72,6 +74,8 @@ import com.crossplatform.sdk.presentation.theme.LocalSDKFonts
 import com.crossplatform.sdk.presentation.toComposeColor
 import com.crossplatform.sdk.presentation.viewmodel.MainScreenViewModel
 import crossplatformsdk.cross_platform_sdk.generated.resources.Res
+import crossplatformsdk.cross_platform_sdk.generated.resources.apple_pay_unavailable_desc
+import crossplatformsdk.cross_platform_sdk.generated.resources.apple_pay_unavailable_header
 import crossplatformsdk.cross_platform_sdk.generated.resources.cancel_cta
 import crossplatformsdk.cross_platform_sdk.generated.resources.confirm_to_delete_card_header
 import crossplatformsdk.cross_platform_sdk.generated.resources.credit_and_debit_card_title
@@ -206,14 +210,15 @@ internal fun MainScreen(
     val showCancelModal = remember {
         mutableStateOf(false)
     }
+    val isApplePayUnavailable = remember {
+        mutableStateOf(false)
+    }
 
     fun startApplePay(total: Double, lineItems: List<ExpressCheckoutLineItem>) {
         val config = applePayConfig ?: return
         // Amount to restore if the shopper backs out: total minus Apple Pay / Wallet surcharges.
-        val methods = surchargeApplicableOn("applepay")
-        val amountWithoutWalletSurcharge = total - surchargeDetails.value
-            .filter { it.applicableOn.lowercase().trim() in methods }
-            .sumOf { it.amount }
+        val amountWithoutWalletSurcharge =
+            amountWithoutExpressSurcharge(total, surchargeDetails.value, "applepay")
         val surchargeList = viewModel.resolveSurchargeList("applepay")
 
         viewModel.isBoxPayAnimationLoading.value = true
@@ -227,22 +232,18 @@ internal fun MainScreen(
             ),
             config = config,
             onResult = { result ->
-                when (result) {
-                    is ExpressCheckoutPaymentResult.Success -> {
-                        viewModel.onProceedApplePay(result.applePayToken ?: "", surchargeList)
-                    }
-                    is ExpressCheckoutPaymentResult.Cancelled -> {
-                        CheckoutDetailsHandler.setAmount(amountWithoutWalletSurcharge)
-                        viewModel.isBoxPayAnimationLoading.value = false
-                    }
-                    is ExpressCheckoutPaymentResult.Failure -> {
-                        CheckoutDetailsHandler.setAmount(amountWithoutWalletSurcharge)
-                        viewModel.isBoxPayAnimationLoading.value = false
+                handleApplePayResult(
+                    result = result,
+                    amountToRestore = amountWithoutWalletSurcharge,
+                    onPay = { token -> viewModel.onProceedApplePay(token, surchargeList) },
+                    onStopLoader = { viewModel.isBoxPayAnimationLoading.value = false },
+                    onUnavailable = { isApplePayUnavailable.value = true },
+                    onFailed = {
                         CheckoutDetailsHandler.setStatus(TransactionStatusEnum.FAILED.name)
                         CheckoutDetailsHandler.setErrorMessage(errorMessage.value)
                         CheckoutDetailsHandler.setSessionFailed()
                     }
-                }
+                )
             }
         )
     }
@@ -471,7 +472,7 @@ internal fun MainScreen(
                 // While Swipe to Pay is open, the total belongs to the instrument in that sheet
                 // Once paid, the total has to stay at what was charged: the success screen and receipt read it
                 val isPaid = CheckoutDetailsHandler.checkoutDetails.isPaymentSuccessful
-                if (!boxPayAnimationVisible && !isSwipeSheetOpen && !isPaid) {
+                if (canRecalculateAmount(boxPayAnimationVisible, isSwipeSheetOpen, isPaid)) {
                     CheckoutDetailsHandler.setAmount(
                         payableAmount(amountWithoutSurcharge, surchargeDetails.value, surchargeMethod, surchargeNetwork, isTablet)
                     )
@@ -1198,6 +1199,33 @@ internal fun MainScreen(
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.isToastVisible.value = false
+                }) {
+                    Text(stringResource(Res.string.cancel_cta), fontFamily = LocalSDKFonts.current.primary)
+                }
+            }
+        )
+    }
+
+    if(isApplePayUnavailable.value) {
+        AlertDialog(
+            onDismissRequest = {
+                isApplePayUnavailable.value = false
+            },
+            title = {
+                Text(
+                    stringResource(Res.string.apple_pay_unavailable_header),
+                    fontFamily = LocalSDKFonts.current.primary
+                )
+            },
+            text = {
+                Text(
+                    stringResource(Res.string.apple_pay_unavailable_desc),
+                    fontFamily = LocalSDKFonts.current.primary
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    isApplePayUnavailable.value = false
                 }) {
                     Text(stringResource(Res.string.cancel_cta), fontFamily = LocalSDKFonts.current.primary)
                 }

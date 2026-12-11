@@ -250,4 +250,6 @@
     <string name="edit_card_nickname_error">Tidak dapat memperbarui nama panggilan. Silakan coba lagi.</string>
     <string name="nickname_invalid_chars">Gunakan hanya huruf, angka, spasi, dan . _ \' -</string>
     <string name="nickname_looks_like_card">Nama panggilan tidak boleh menyerupai nomor kartu</string>
+    <string name="apple_pay_unavailable_header">Apple Pay tidak tersedia</string>
+    <string name="apple_pay_unavailable_desc">Apple Pay tidak dapat dibuka. Silakan pilih metode pembayaran lain.</string>
 </resources>

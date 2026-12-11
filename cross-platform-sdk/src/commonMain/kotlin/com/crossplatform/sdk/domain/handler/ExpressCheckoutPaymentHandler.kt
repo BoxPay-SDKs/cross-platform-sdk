@@ -30,7 +30,8 @@ internal data class ExpressCheckoutLineItem(
 
 internal sealed class ExpressCheckoutPaymentResult {
     data class Success(val googleToken : String? = null, val checkoutToken : String? = null, val applePayToken : String? = null) : ExpressCheckoutPaymentResult()
-    data class Failure(val message: String) : ExpressCheckoutPaymentResult()
+    /** [canUseAnotherMethod] is true when nothing was attempted, so the session carries on. */
+    data class Failure(val message: String, val canUseAnotherMethod: Boolean = false) : ExpressCheckoutPaymentResult()
     data object Cancelled : ExpressCheckoutPaymentResult()
 }
 

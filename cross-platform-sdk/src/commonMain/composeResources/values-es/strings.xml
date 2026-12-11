@@ -250,4 +250,6 @@
     <string name="edit_card_nickname_error">No se pudo actualizar el apodo. Inténtalo de nuevo.</string>
     <string name="nickname_invalid_chars">Usa solo letras, números, espacios y . _ \' -</string>
     <string name="nickname_looks_like_card">El apodo no puede parecer un número de tarjeta</string>
+    <string name="apple_pay_unavailable_header">Apple Pay no disponible</string>
+    <string name="apple_pay_unavailable_desc">No se pudo abrir Apple Pay. Elige otro método de pago.</string>
 </resources>

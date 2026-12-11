@@ -24,7 +24,10 @@ fun BoxPayElementsViewController(
     onDismiss: () -> Unit
 ) = ComposeUIViewController(
     // Don't crash host apps whose Info.plist lacks CADisableMinimumFrameDurationOnPhone.
-    configure = { enforceStrictPlistSanityCheck = false }
+    configure = {
+        enforceStrictPlistSanityCheck = false
+        warnIfHighRefreshRateKeyMissing()
+    }
 ) {
     val paymentMethodTabs = paymentMethodList.mapNotNull { method ->
         runCatching { PaymentMethodTab.valueOf(method.uppercase()) }.getOrNull()
