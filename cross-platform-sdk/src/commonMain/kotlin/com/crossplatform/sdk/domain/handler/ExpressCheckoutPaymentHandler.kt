@@ -29,8 +29,9 @@ internal data class ExpressCheckoutLineItem(
 )
 
 internal sealed class ExpressCheckoutPaymentResult {
-    data class Success(val googleToken : String? = null, val checkoutToken : String? = null) : ExpressCheckoutPaymentResult()
-    data class Failure(val message: String) : ExpressCheckoutPaymentResult()
+    data class Success(val googleToken : String? = null, val checkoutToken : String? = null, val applePayToken : String? = null) : ExpressCheckoutPaymentResult()
+    /** [canUseAnotherMethod] is true when nothing was attempted, so the session carries on. */
+    data class Failure(val message: String, val canUseAnotherMethod: Boolean = false) : ExpressCheckoutPaymentResult()
     data object Cancelled : ExpressCheckoutPaymentResult()
 }
 
@@ -85,5 +86,7 @@ internal data class ApplePayExpressCheckoutConfig(
     val merchantName : String,
     val siteReference : String,
     val merchantCapabilities : List<String>,
-    val supportedNetworks : List<String>
+    val supportedNetworks : List<String>,
+    val merchantIdentifier : String? = null,
+    val countryCode : String? = null
 )

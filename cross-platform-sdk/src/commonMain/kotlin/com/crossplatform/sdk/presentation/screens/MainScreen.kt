@@ -22,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -40,6 +41,7 @@ import com.crossplatform.sdk.domain.handler.ExpressCheckoutPaymentRequest
 import com.crossplatform.sdk.domain.handler.ExpressCheckoutPaymentResult
 import com.crossplatform.sdk.domain.handler.GooglePayExpressCheckoutConfig
 import com.crossplatform.sdk.domain.handler.RevolutPayExpressCheckoutConfig
+import com.crossplatform.sdk.domain.handler.handleApplePayResult
 import com.crossplatform.sdk.domain.model.TransactionStatusEnum
 import com.crossplatform.sdk.presentation.SectionTitle
 import com.crossplatform.sdk.presentation.UiState
@@ -62,12 +64,18 @@ import com.crossplatform.sdk.presentation.getAffirmAddress
 import com.crossplatform.sdk.presentation.buildGooglePayLineItems
 import com.crossplatform.sdk.presentation.components.NativeOTPBottomSheet
 import com.crossplatform.sdk.presentation.isPresentInSurchargeModel
+import com.crossplatform.sdk.presentation.amountWithoutExpressSurcharge
+import com.crossplatform.sdk.presentation.canRecalculateAmount
+import com.crossplatform.sdk.presentation.withoutBrands
+import com.crossplatform.sdk.domain.handler.ExpressCheckoutLineItem
 import com.crossplatform.sdk.presentation.launchUpiIntent
 import com.crossplatform.sdk.presentation.rememberExpressCheckoutPaymentHandler
 import com.crossplatform.sdk.presentation.theme.LocalSDKFonts
 import com.crossplatform.sdk.presentation.toComposeColor
 import com.crossplatform.sdk.presentation.viewmodel.MainScreenViewModel
 import crossplatformsdk.cross_platform_sdk.generated.resources.Res
+import crossplatformsdk.cross_platform_sdk.generated.resources.apple_pay_unavailable_desc
+import crossplatformsdk.cross_platform_sdk.generated.resources.apple_pay_unavailable_header
 import crossplatformsdk.cross_platform_sdk.generated.resources.cancel_cta
 import crossplatformsdk.cross_platform_sdk.generated.resources.confirm_to_delete_card_header
 import crossplatformsdk.cross_platform_sdk.generated.resources.credit_and_debit_card_title
@@ -147,6 +155,7 @@ internal fun MainScreen(
     var revolutPay : RevolutPayExpressCheckoutConfig? = null
     var affirmCheckout : AffirmExpressCheckoutConfig? = null
     var expressCheckoutPaymentRequest : ExpressCheckoutPaymentRequest? = null
+    var applePayConfig : ApplePayExpressCheckoutConfig? = null
     val payNowInstrumentRef = remember {
         mutableStateOf("")
     }
@@ -200,6 +209,43 @@ internal fun MainScreen(
     )
     val showCancelModal = remember {
         mutableStateOf(false)
+    }
+    val isApplePayUnavailable = remember {
+        mutableStateOf(false)
+    }
+
+    fun startApplePay(total: Double, lineItems: List<ExpressCheckoutLineItem>) {
+        val config = applePayConfig ?: return
+        // Amount to restore if the shopper backs out: total minus Apple Pay / Wallet surcharges.
+        val amountWithoutWalletSurcharge =
+            amountWithoutExpressSurcharge(total, surchargeDetails.value, "applepay")
+        val surchargeList = viewModel.resolveSurchargeList("applepay")
+
+        viewModel.isBoxPayAnimationLoading.value = true
+        paymentHandler.launchApplePay(
+            request = ExpressCheckoutPaymentRequest(
+                amount = total,
+                currencyCode = currencyCode,
+                countryCode = expressCheckoutCountryCode.value,
+                lineItems = lineItems,
+                totalLabel = merchantNameFlow.value.ifBlank { "Total" }
+            ),
+            config = config,
+            onResult = { result ->
+                handleApplePayResult(
+                    result = result,
+                    amountToRestore = amountWithoutWalletSurcharge,
+                    onPay = { token -> viewModel.onProceedApplePay(token, surchargeList) },
+                    onStopLoader = { viewModel.isBoxPayAnimationLoading.value = false },
+                    onUnavailable = { isApplePayUnavailable.value = true },
+                    onFailed = {
+                        CheckoutDetailsHandler.setStatus(TransactionStatusEnum.FAILED.name)
+                        CheckoutDetailsHandler.setErrorMessage(errorMessage.value)
+                        CheckoutDetailsHandler.setSessionFailed()
+                    }
+                )
+            }
+        )
     }
 
     when (screenState) {
@@ -296,96 +342,11 @@ internal fun MainScreen(
                         response.methodFlags.isEMIVisible ||
                         response.methodFlags.isBNPLVisible
 
-            val isRecommendedVisible = viewModel.recommendedList.value.isNotEmpty() &&
-                    response.methodFlags.isUPIVisible
-            val defaultSection = when {
-                // A QR requested on load lives inside UPI, so that has to start open
-                showQROnLoad.value && isTabletDevice() && response.methodFlags.isUPIVisible -> "upi"
-                isRecommendedVisible -> "recommended"
-                response.methodFlags.isUPIVisible -> "upi"
-                response.methodFlags.isUPIOtmVisible -> "upionetimemandate"
-                otherPaymentMethodEnabled &&
-                        viewModel.cardsRecommendedList.value.isNotEmpty() -> "card"
-                else -> ""
-            }
-            val openSection = (openSectionState.value ?: defaultSection)
-                .takeUnless { it in blockedMethods } ?: ""
-
-            val selectedRecommended = viewModel.recommendedList.value
-                .find { it.id == selectedRecommendedInstrumentId.value }
-            val selectedRecommendedType = selectedRecommended?.type?.lowercase()
-
-            // Surcharge follows what the user can see: the open section, or the option picked in Recommended
-            val surchargeMethod = when (openSection) {
-                "recommended" -> selectedRecommendedType ?: ""
-                else -> openSection
-            }
-            val isSavedUpiSelected = selectedUpiInstrumentId.value.isNotEmpty() &&
-                    (openSection == "upi" || openSection == "upionetimemandate")
-            val surchargeNetwork = when {
-                surchargeMethod == "card" -> if (openSection == "card") {
-                    viewModel.cardsRecommendedList.value
-                        .find { it.id == selectedSavedCardId.value }?.brand ?: ""
-                } else {
-                    selectedRecommended?.brand ?: ""
-                }
-                isSavedUpiSelected || (openSection == "recommended" && selectedRecommendedType == "upi") -> "Collect"
-                selectedPaymentNetwork.value == "QR" ->
-                    if (openSection == "upionetimemandate") "UpiQrOtm" else "UpiQr"
-                else -> selectedPaymentNetwork.value
-            }
-
             val isTablet = isTabletDevice()
             val amountWithoutSurcharge = amountBeforeSurcharge.value - discountAmount.value
             // Amount before any method-specific surcharge: what other screens and express checkout build on
             val baseAmount = payableAmount(amountWithoutSurcharge, surchargeDetails.value, "", "", isTablet)
             val removeMethodSurcharge = { CheckoutDetailsHandler.setAmount(baseAmount) }
-
-            // Runs even when order details are hidden, so the Pay amount always matches the codes sent
-            val isSwipeSheetOpen = viewModel.isSwipeToPaySheetOpen.value
-            LaunchedEffect(surchargeMethod, surchargeNetwork, surchargeDetails.value, amountWithoutSurcharge, boxPayAnimationVisible, isSwipeSheetOpen) {
-                // While Swipe to Pay is open, the total belongs to the instrument in that sheet
-                if (!boxPayAnimationVisible && !isSwipeSheetOpen) {
-                    CheckoutDetailsHandler.setAmount(
-                        payableAmount(amountWithoutSurcharge, surchargeDetails.value, surchargeMethod, surchargeNetwork, isTablet)
-                    )
-                }
-            }
-
-            fun openOnly(section: String) {
-                openSectionState.value = section
-                selectedPaymentNetwork.value = ""
-                selectedUpiInstrumentId.value = ""
-                selectedRecommendedInstrumentId.value = ""
-            }
-            fun toggleSection(section: String) = openOnly(if (openSection == section) "" else section)
-
-            val enabledMethods = buildList {
-                if (response.methodFlags.isCardsVisible) add("card")
-                if (response.methodFlags.isWalletVisible) add("wallet")
-                if (response.methodFlags.isNetBankingVisible) add("netbanking")
-                if (response.methodFlags.isEMIVisible) add("emi")
-                if (response.methodFlags.isBNPLVisible) add("bnpl")
-                if (response.methodFlags.isUPIVisible) add("upi")
-            }.distinct()
-
-            val shouldAutoNavigate =
-                enabledMethods.size == 1 &&
-                        !isMandatoryDataMissing &&
-                        !showAddressComponent &&
-                        !isOrderItemDetailsVisible.value
-
-            LaunchedEffect(shouldAutoNavigate) {
-                if (!shouldAutoNavigate) return@LaunchedEffect
-
-                when (enabledMethods.first()) {
-                    "card" -> onProceedCardScreen(true)
-                    "wallet" -> onProceedWalletScreen(true)
-                    "netbanking" -> onProceedNetBankingScreen(true)
-                    "emi" -> onProceedEMIScreen(true)
-                    "bnpl" -> onProceedBNPLScreen(true)
-                }
-            }
 
             revolutPay = RevolutPayExpressCheckoutConfig(
                 revolutReturnUrl = viewModel.revolutReturnUrl.value,
@@ -427,12 +388,131 @@ internal fun MainScreen(
                 allowedPaymentMethods = response.googlePayAdditionData?.allowedPaymentMethods ?: emptyList()
             )
 
+            applePayConfig = ApplePayExpressCheckoutConfig(
+                gateway = response.applePayAdditionData?.gateway ?: "",
+                merchantName = response.applePayAdditionData?.merchantName ?: "",
+                siteReference = response.applePayAdditionData?.siteReference ?: "",
+                merchantCapabilities = response.applePayAdditionData?.merchantCapabilities ?: emptyList(),
+                supportedNetworks = response.applePayAdditionData?.supportedNetworks ?: emptyList(),
+                merchantIdentifier = response.applePayAdditionData?.merchantIdentifier,
+                countryCode = response.applePayAdditionData?.countryCode
+            )
+
             val showApplePay = paymentHandler.isApplePayAvailable()
-            val showGooglePay by produceState(initialValue = false, key1 = googleConfig) {
+            // Null until Google Pay has answered
+            val googlePayAvailability by produceState<Boolean?>(initialValue = null, key1 = googleConfig) {
                 value = paymentHandler.isGooglePayAvailable(googleConfig)
             }
+            val showGooglePay = googlePayAvailability == true
             val showRevolutPay = paymentHandler.isRevolutPayAvailable()
             val showAffirm = paymentHandler.isAffirmAvailable()
+
+            val showApplePayButton = response.methodFlags.isApplePayVisible && showApplePay
+            val showGooglePayButton = response.methodFlags.isGooglePayVisible && showGooglePay
+            val showRevolutPayButton = response.methodFlags.isRevolutPayVisible && showRevolutPay
+            val showAffirmButton = response.methodFlags.isAffirmPayVisible && showAffirm
+            val isExpressCheckoutVisible =
+                showApplePayButton || showGooglePayButton || showRevolutPayButton || showAffirmButton
+            // Don't open a section that would have to close again once Google Pay answers
+            val isExpressCheckoutPending =
+                response.methodFlags.isGooglePayVisible && googlePayAvailability == null
+
+            // Wallets offered as express buttons are left out of the wallet lists
+            val expressWalletBrands = buildSet {
+                if (showApplePayButton) add("ApplePay")
+                if (showGooglePayButton) add("GooglePay")
+                if (showRevolutPayButton) add("RevolutPay")
+            }
+            SideEffect { viewModel.expressWalletBrands.value = expressWalletBrands }
+
+            val isRecommendedVisible = viewModel.recommendedList.value.isNotEmpty() &&
+                    response.methodFlags.isUPIVisible
+            val defaultSection = when {
+                // A QR requested on load lives inside UPI, so that has to start open
+                showQROnLoad.value && isTabletDevice() && response.methodFlags.isUPIVisible -> "upi"
+                // With express checkout on screen everything starts collapsed, so no method surcharge is added
+                isExpressCheckoutVisible || isExpressCheckoutPending -> ""
+                isRecommendedVisible -> "recommended"
+                response.methodFlags.isUPIVisible -> "upi"
+                response.methodFlags.isUPIOtmVisible -> "upionetimemandate"
+                otherPaymentMethodEnabled &&
+                        viewModel.cardsRecommendedList.value.isNotEmpty() -> "card"
+                else -> ""
+            }
+            val openSection = (openSectionState.value ?: defaultSection)
+                .takeUnless { it in blockedMethods } ?: ""
+
+            val selectedRecommended = viewModel.recommendedList.value
+                .find { it.id == selectedRecommendedInstrumentId.value }
+            val selectedRecommendedType = selectedRecommended?.type?.lowercase()
+
+            // Surcharge follows what the user can see: the open section, or the option picked in Recommended
+            val surchargeMethod = when (openSection) {
+                "recommended" -> selectedRecommendedType ?: ""
+                else -> openSection
+            }
+            val isSavedUpiSelected = selectedUpiInstrumentId.value.isNotEmpty() &&
+                    (openSection == "upi" || openSection == "upionetimemandate")
+            val surchargeNetwork = when {
+                surchargeMethod == "card" -> if (openSection == "card") {
+                    viewModel.cardsRecommendedList.value
+                        .find { it.id == selectedSavedCardId.value }?.brand ?: ""
+                } else {
+                    selectedRecommended?.brand ?: ""
+                }
+                isSavedUpiSelected || (openSection == "recommended" && selectedRecommendedType == "upi") -> "Collect"
+                selectedPaymentNetwork.value == "QR" ->
+                    if (openSection == "upionetimemandate") "UpiQrOtm" else "UpiQr"
+                else -> selectedPaymentNetwork.value
+            }
+
+            // Runs even when order details are hidden, so the Pay amount always matches the codes sent
+            val isSwipeSheetOpen = viewModel.isSwipeToPaySheetOpen.value
+            LaunchedEffect(surchargeMethod, surchargeNetwork, surchargeDetails.value, amountWithoutSurcharge, boxPayAnimationVisible, isSwipeSheetOpen) {
+                // While Swipe to Pay is open, the total belongs to the instrument in that sheet
+                // Once paid, the total has to stay at what was charged: the success screen and receipt read it
+                val isPaid = CheckoutDetailsHandler.checkoutDetails.isPaymentSuccessful
+                if (canRecalculateAmount(boxPayAnimationVisible, isSwipeSheetOpen, isPaid)) {
+                    CheckoutDetailsHandler.setAmount(
+                        payableAmount(amountWithoutSurcharge, surchargeDetails.value, surchargeMethod, surchargeNetwork, isTablet)
+                    )
+                }
+            }
+
+            fun openOnly(section: String) {
+                openSectionState.value = section
+                selectedPaymentNetwork.value = ""
+                selectedUpiInstrumentId.value = ""
+                selectedRecommendedInstrumentId.value = ""
+            }
+            fun toggleSection(section: String) = openOnly(if (openSection == section) "" else section)
+
+            val enabledMethods = buildList {
+                if (response.methodFlags.isCardsVisible) add("card")
+                if (response.methodFlags.isWalletVisible) add("wallet")
+                if (response.methodFlags.isNetBankingVisible) add("netbanking")
+                if (response.methodFlags.isEMIVisible) add("emi")
+                if (response.methodFlags.isBNPLVisible) add("bnpl")
+                if (response.methodFlags.isUPIVisible) add("upi")
+            }.distinct()
+
+            val shouldAutoNavigate =
+                enabledMethods.size == 1 &&
+                        !isMandatoryDataMissing &&
+                        !showAddressComponent &&
+                        !isOrderItemDetailsVisible.value
+
+            LaunchedEffect(shouldAutoNavigate) {
+                if (!shouldAutoNavigate) return@LaunchedEffect
+
+                when (enabledMethods.first()) {
+                    "card" -> onProceedCardScreen(true)
+                    "wallet" -> onProceedWalletScreen(true)
+                    "netbanking" -> onProceedNetBankingScreen(true)
+                    "emi" -> onProceedEMIScreen(true)
+                    "bnpl" -> onProceedBNPLScreen(true)
+                }
+            }
 
             Column(
                 modifier = Modifier
@@ -467,7 +547,6 @@ internal fun MainScreen(
                     )
                 }
 
-                val isExpressCheckoutVisible = (response.methodFlags.isApplePayVisible && showApplePay) || (response.methodFlags.isGooglePayVisible && showGooglePay) || (response.methodFlags.isRevolutPayVisible && showRevolutPay) || (response.methodFlags.isAffirmPayVisible && showAffirm)
                 if (isExpressCheckoutVisible) {
                     SectionTitle(stringResource(Res.string.express_checkout_title))
                     ExpressCheckout(
@@ -480,29 +559,12 @@ internal fun MainScreen(
                             }
                         },
                         onClickApplePay = {
-                            viewModel.isBoxPayAnimationLoading.value = true
-                            expressCheckoutPaymentRequest = ExpressCheckoutPaymentRequest(
-                                amount = baseAmount,
-                                currencyCode = currencyCode,
-                                countryCode = expressCheckoutCountryCode.value,
-                            )
-                            val config = ApplePayExpressCheckoutConfig(
-                                gateway = response.applePayAdditionData?.gateway ?: "",
-                                merchantName = response.applePayAdditionData?.merchantName ?: "",
-                                siteReference = response.applePayAdditionData?.siteReference ?: "",
-                                merchantCapabilities = response.applePayAdditionData?.merchantCapabilities
-                                    ?: emptyList(),
-                                supportedNetworks = response.applePayAdditionData?.supportedNetworks
-                                    ?: emptyList()
-                            )
-
-                            paymentHandler.launchApplePay(
-                                request = expressCheckoutPaymentRequest!!,
-                                config = config,
-                                onResult = {_ ->
-                                    viewModel.isBoxPayAnimationLoading.value = false
-                                }
-                            )
+                            if(isPresentInSurchargeModel(surchargeDetails.value, "applepay")) {
+                                selectedMethod.value = "applepay"
+                                showUpdatedAmountBottomSheet.value = true
+                            } else {
+                                startApplePay(baseAmount, emptyList())
+                            }
                         },
                         onClickGooglePay = {
                             if(isPresentInSurchargeModel(surchargeDetails.value, "googlepay")) {
@@ -562,10 +624,10 @@ internal fun MainScreen(
                                     )
                                 }
                         },
-                        showApplePay = showApplePay && response.methodFlags.isApplePayVisible,
-                        showGooglePay = showGooglePay && response.methodFlags.isGooglePayVisible,
-                        showRevolutPay = showRevolutPay && response.methodFlags.isRevolutPayVisible,
-                        showAffirm = showAffirm && response.methodFlags.isAffirmPayVisible,
+                        showApplePay = showApplePayButton,
+                        showGooglePay = showGooglePayButton,
+                        showRevolutPay = showRevolutPayButton,
+                        showAffirm = showAffirmButton,
                         config = googleConfig,
                     )
                 }
@@ -924,7 +986,7 @@ internal fun MainScreen(
                         ctaBorderRadius = ctaBorderRadius.value,
                         buttonTextColor = buttonTextColor.value,
                         buttonColor = buttonColor.value,
-                        walletList = response.walletPaymentMethod,
+                        walletList = response.walletPaymentMethod.withoutBrands(expressWalletBrands),
                         netBankingList = response.netBankingPaymentMethod,
                         bnplList = response.bnplPaymentMethod,
                         onNavigateToCard =
@@ -1144,6 +1206,33 @@ internal fun MainScreen(
         )
     }
 
+    if(isApplePayUnavailable.value) {
+        AlertDialog(
+            onDismissRequest = {
+                isApplePayUnavailable.value = false
+            },
+            title = {
+                Text(
+                    stringResource(Res.string.apple_pay_unavailable_header),
+                    fontFamily = LocalSDKFonts.current.primary
+                )
+            },
+            text = {
+                Text(
+                    stringResource(Res.string.apple_pay_unavailable_desc),
+                    fontFamily = LocalSDKFonts.current.primary
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    isApplePayUnavailable.value = false
+                }) {
+                    Text(stringResource(Res.string.cancel_cta), fontFamily = LocalSDKFonts.current.primary)
+                }
+            }
+        )
+    }
+
     if(isShowSavedCardDeleteConfirmation.value) {
         AlertDialog(
             onDismissRequest = {
@@ -1268,6 +1357,18 @@ internal fun MainScreen(
                                 }
                             }
                         )
+                    }
+                    "applepay" -> {
+                        startApplePay(
+                            it,
+                            buildGooglePayLineItems(
+                                surcharges = surchargeDetails.value,
+                                totalAmount = it,
+                                subTotalLabel = subTotalLabel,
+                                method = "applepay"
+                            )
+                        )
+                        selectedMethod.value = ""
                     }
                     "revolutpay" -> {
                         val surchargeList = viewModel.resolveSurchargeList(selectedMethod.value, "")

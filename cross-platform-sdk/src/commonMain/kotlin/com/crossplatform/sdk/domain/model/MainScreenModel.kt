@@ -82,6 +82,8 @@ internal data class MainScreenModel(
         val gateway : String?,
         val siteReference : String?,
         val merchantCapabilities : List<String>?,
-        val supportedNetworks : List<String>?
+        val supportedNetworks : List<String>?,
+        val merchantIdentifier : String? = null,
+        val countryCode : String? = null
     )
 }

@@ -62,6 +62,18 @@ class MainScreenViewModelTest {
         Dispatchers.resetMain()
     }
 
+    // ── Apple Pay ────────────────────────────────────────────────────────────
+
+    @Test
+    fun `onProceedApplePay initiates a direct Apple Pay wallet payment`() = runTest {
+        viewModel.onProceedApplePay("apple_token", listOf("wallet_fee"))
+
+        assertEquals("wallet/applepay-direct", otherPaymentMethodRepo.lastInstrumentDetails)
+        assertEquals("wallet", otherPaymentMethodRepo.lastPaymentType)
+        assertEquals("apple_token", otherPaymentMethodRepo.lastToken)
+        assertEquals(listOf("wallet_fee"), otherPaymentMethodRepo.lastSurcharges)
+    }
+
     // ── postSavedCardRequest: swipeToPay flag ────────────────────────────────
 
     @Test

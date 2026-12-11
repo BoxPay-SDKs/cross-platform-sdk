@@ -147,6 +147,10 @@ internal class FakeOtherPaymentMethodRepo : OtherPaymentMethodRepo {
     var lastGetPaymentMethodsAmount: Double? = null
     var lastGetPaymentMethodsOfferId: String? = null
     var lastInitiateEMIPaymentDuration: Int? = null
+    var lastInstrumentDetails: String? = null
+    var lastPaymentType: String? = null
+    var lastToken: String? = null
+    var lastSurcharges: List<String>? = null
 
     override suspend fun getPaymentMethods(amount: Double?, offerId: String?): ApiResponse<List<PaymentMethod>> {
         lastGetPaymentMethodsAmount = amount
@@ -159,7 +163,13 @@ internal class FakeOtherPaymentMethodRepo : OtherPaymentMethodRepo {
         paymentType: String,
         token: String,
         surcharges: List<String>?
-    ): ApiResponse<PaymentMethodPostResponse> = initiatePaymentResult
+    ): ApiResponse<PaymentMethodPostResponse> {
+        lastInstrumentDetails = instrumentDetails
+        lastPaymentType = paymentType
+        lastToken = token
+        lastSurcharges = surcharges
+        return initiatePaymentResult
+    }
 
     override suspend fun initiateEMIPayment(
         cardNumber: String,

@@ -86,6 +86,8 @@ internal class MainScreenViewModel(
     // The one payment section that is open: null until the user taps one, "" when all are closed.
     // Held here because Swipe to Pay changes it from outside MainScreen.
     val openSection = mutableStateOf<String?>(null)
+    // Wallet brands currently shown as express checkout buttons
+    val expressWalletBrands = mutableStateOf<Set<String>>(emptySet())
     val selectedRecommendedInstrumentId = mutableStateOf("")
     val isSwipeToPaySheetOpen = mutableStateOf(false)
 
@@ -1016,6 +1018,48 @@ internal class MainScreenViewModel(
                 instrumentDetails = "wallet/googlepay-direct",
                 paymentType = "wallet",
                 token = googlePayToken,
+                surchargeList
+            )
+            handlePaymentResponse(
+                response = response,
+                onSetPaymentHtml = {html ->
+                    setWebViewHtml.value = html
+                    setWebViewScreen(true)
+                },
+                onOpenUpiIntent = {
+                    // no operations
+                },
+                onNavigateToTimer = {
+                    // no operations
+                },
+                onOpenQr = {_,_ ->
+                    // no operations
+                },
+                onSetPaymentUrl = {responseUrl ->
+                    setWebViewUrl.value = responseUrl
+                    setWebViewScreen(true)
+                },
+                setIsBoxPayAnimationVisible = {isBoxPayAnimationLoading.value = it},
+                errorMessage = CheckoutDetailsHandler.checkoutDetails.errorMessage,
+                onRevolutPay = {_, _ ->
+                    // no operation
+                }
+            )
+        }
+    }
+
+    fun onProceedApplePay(applePayToken : String, surchargeList : List<String>?) {
+        viewModelScope.launch {
+            callUiAnalytics(
+                event = AnalyticsEvents.PAYMENT_INITIATED.value,
+                screenName = "MainScreenViewModel",
+                message = "Payment initiated"
+            )
+            isBoxPayAnimationLoading.value = true
+            val response = otherPaymentMethodRepo.initiatePayment(
+                instrumentDetails = "wallet/applepay-direct",
+                paymentType = "wallet",
+                token = applePayToken,
                 surchargeList
             )
             handlePaymentResponse(

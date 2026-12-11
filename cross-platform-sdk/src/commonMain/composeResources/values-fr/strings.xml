@@ -250,4 +250,6 @@
     <string name="edit_card_nickname_error">Impossible de mettre à jour le surnom. Veuillez réessayer.</string>
     <string name="nickname_invalid_chars">Utilisez uniquement des lettres, chiffres, espaces et . _ \' -</string>
     <string name="nickname_looks_like_card">Le surnom ne peut pas ressembler à un numéro de carte</string>
+    <string name="apple_pay_unavailable_header">Apple Pay indisponible</string>
+    <string name="apple_pay_unavailable_desc">Impossible d’ouvrir Apple Pay. Veuillez choisir un autre moyen de paiement.</string>
 </resources>

@@ -1,6 +1,12 @@
 package com.crossplatform
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
 import com.crossplatform.sdk.BoxPayCommonCheckout
 import com.crossplatform.sdk.data.handler.CommonSDKDismissHandler
@@ -31,24 +37,37 @@ fun BoxPayViewController(
     onDismiss: () -> Unit,
     fontFamily : String?,
     themeMode: BoxPayThemeMode = BoxPayThemeMode.SYSTEM,
-) = ComposeUIViewController {
+) = ComposeUIViewController(
+    // Don't crash host apps whose Info.plist lacks CADisableMinimumFrameDurationOnPhone.
+    configure = {
+        enforceStrictPlistSanityCheck = false
+        warnIfHighRefreshRateKeyMissing()
+    }
+) {
     CommonSDKDismissHandler.setCloseSDK { onDismiss() }
     DisposableEffect(Unit) { onDispose { CommonSDKDismissHandler.releaseSession() } }
     val localeManager = LocaleManager()
-    BoxPayCommonCheckout(
-        token = token,
-        isTestEnv = isTestEnv,
-        shopperToken = shopperToken,
-        isSuccessScreenVisible = isSuccessScreenVisible,
-        isFailedScreenVisible = isFailedScreenVisible,
-        showQROnLoad = showQROnLoad,
-        ctaBorderRadius = ctaBorderRadius,
-        isSICheckBoxChecked = isSICheckBoxChecked,
-        isSICheckBoxEnabled = isSICheckBoxEnabled,
-        focusedTextInputBorderColor = focusedTextInputBorderColor,
-        unfocusedTextInputBorderColor = unfocusedTextInputBorderColor,
-        fontFamily = fontFamily,
-        localeManager = localeManager,
-        themeMode = themeMode,
-    )
+    // Keep the header below the status bar, as BoxPayActivity does on Android.
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.systemBars)
+    ) {
+        BoxPayCommonCheckout(
+            token = token,
+            isTestEnv = isTestEnv,
+            shopperToken = shopperToken,
+            isSuccessScreenVisible = isSuccessScreenVisible,
+            isFailedScreenVisible = isFailedScreenVisible,
+            showQROnLoad = showQROnLoad,
+            ctaBorderRadius = ctaBorderRadius,
+            isSICheckBoxChecked = isSICheckBoxChecked,
+            isSICheckBoxEnabled = isSICheckBoxEnabled,
+            focusedTextInputBorderColor = focusedTextInputBorderColor,
+            unfocusedTextInputBorderColor = unfocusedTextInputBorderColor,
+            fontFamily = fontFamily,
+            localeManager = localeManager,
+            themeMode = themeMode,
+        )
+    }
 }

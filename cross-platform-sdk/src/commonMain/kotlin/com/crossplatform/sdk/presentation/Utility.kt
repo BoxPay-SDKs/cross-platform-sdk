@@ -1,6 +1,7 @@
 package com.crossplatform.sdk.presentation
 
 import androidx.compose.ui.graphics.Color
+import com.crossplatform.sdk.domain.model.SelectedPaymentMethod
 import com.crossplatform.sdk.BuildKonfig
 import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
 import com.crossplatform.sdk.data.handler.UserDataHandler
@@ -341,17 +342,43 @@ internal fun buildAddressString(): String {
         "$address1, $city, $state, $postalCode"
 }
 
+internal fun List<SelectedPaymentMethod>.withoutBrands(brands: Set<String>): List<SelectedPaymentMethod> =
+    filterNot { method -> brands.any { it.equals(method.brand, ignoreCase = true) } }
+
 internal fun surchargeApplicableOn(method: String): Set<String> {
     val m = method.lowercase().trim()
-    return if (m == "googlepay") setOf("googlepay", "wallet") else setOf(m)
+    return if (m == "googlepay" || m == "applepay") setOf(m, "wallet") else setOf(m)
 }
+
+/** [total] without the surcharges added for paying by [method]. */
+internal fun amountWithoutExpressSurcharge(
+    total: Double,
+    surcharges: List<SurchargeModel>,
+    method: String
+): Double {
+    val methods = surchargeApplicableOn(method)
+    return total - surcharges
+        .filter { it.applicableOn.lowercase().trim() in methods }
+        .sumOf { it.amount }
+}
+
+/**
+ * Whether the total may be worked out again. Not while a payment is loading or the Swipe to Pay
+ * sheet owns it, and never once paid: the success screen and receipt show what was charged.
+ */
+internal fun canRecalculateAmount(
+    isLoading: Boolean,
+    isSwipeSheetOpen: Boolean,
+    isPaid: Boolean
+): Boolean = !isLoading && !isSwipeSheetOpen && !isPaid
 
 internal fun buildGooglePayLineItems(
     surcharges: List<SurchargeModel>,
     totalAmount: Double,
-    subTotalLabel: String
+    subTotalLabel: String,
+    method: String = "googlepay"
 ): List<ExpressCheckoutLineItem> {
-    val methods = surchargeApplicableOn("googlepay")
+    val methods = surchargeApplicableOn(method)
     val applied = surcharges.filter {
         it.applicableOn.lowercase().trim() in methods && it.network.isBlank()
     }

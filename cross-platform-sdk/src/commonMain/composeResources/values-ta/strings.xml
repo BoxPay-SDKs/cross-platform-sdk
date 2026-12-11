@@ -250,4 +250,6 @@
     <string name="edit_card_nickname_error">புனைப்பெயரைப் புதுப்பிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.</string>
     <string name="nickname_invalid_chars">எழுத்துகள், எண்கள், இடைவெளிகள் மற்றும் . _ \' - மட்டும் பயன்படுத்தவும்</string>
     <string name="nickname_looks_like_card">புனைப்பெயர் கார்டு எண்ணைப் போல இருக்கக் கூடாது</string>
+    <string name="apple_pay_unavailable_header">Apple Pay கிடைக்கவில்லை</string>
+    <string name="apple_pay_unavailable_desc">Apple Pay-ஐத் திறக்க முடியவில்லை. வேறு கட்டண முறையைத் தேர்ந்தெடுக்கவும்.</string>
 </resources>

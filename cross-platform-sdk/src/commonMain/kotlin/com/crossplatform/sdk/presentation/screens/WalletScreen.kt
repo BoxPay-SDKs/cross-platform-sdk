@@ -18,6 +18,7 @@ import com.crossplatform.sdk.presentation.UiState
 import com.crossplatform.sdk.presentation.components.BankComponent
 import com.crossplatform.sdk.presentation.components.ShimmerView
 import com.crossplatform.sdk.presentation.components.ShowLoadingComponent
+import com.crossplatform.sdk.presentation.withoutBrands
 import com.crossplatform.sdk.presentation.viewmodel.WalletViewModel
 import crossplatformsdk.cross_platform_sdk.generated.resources.Res
 import crossplatformsdk.cross_platform_sdk.generated.resources.all_wallets_title
@@ -28,7 +29,8 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun WalletScreen(
     onBackPress : () -> Unit,
     isAutoNavigationEnabled : Boolean,
-    onExitCheckout : () -> Unit
+    onExitCheckout : () -> Unit,
+    hiddenBrands : Set<String> = emptySet()
 ) {
     BackHandler(onBack = onBackPress)
     val viewModel : WalletViewModel = koinViewModel()
@@ -74,7 +76,7 @@ internal fun WalletScreen(
             ShimmerView(modifier = Modifier.fillMaxSize())
         }
         is UiState.Success -> {
-            val list = (uiState as UiState.Success).data
+            val list = (uiState as UiState.Success).data.withoutBrands(hiddenBrands)
             BankComponent(
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                 list = list,

@@ -11,6 +11,7 @@ import com.crossplatform.sdk.data.model.Money
 import com.crossplatform.sdk.data.model.PaymentContext
 import com.crossplatform.sdk.data.model.OrderDetails
 import com.crossplatform.sdk.data.model.OrderItem
+import com.crossplatform.sdk.data.model.PaymentMethod
 import com.crossplatform.sdk.data.model.PaymentDetails
 import com.crossplatform.sdk.data.model.SessionDetails
 import com.crossplatform.sdk.data.model.Shopper
@@ -19,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.json.Json
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -281,6 +283,25 @@ class MainScreenMapperTest {
     @Test
     fun `toUiModel maps PROCESSING session status to PROCESSING`() {
         assertEquals(TransactionStatusEnum.PROCESSING, sessionDetails(status = "PROCESSING").toUiModel().status)
+    }
+
+    // ── Apple Pay ────────────────────────────────────────────────────────────
+
+    @Test
+    fun `toUiModel carries the Apple Pay merchant identifier and country code`() {
+        val applePay = Json.decodeFromString(
+            PaymentMethod.serializer(),
+            """{"id":"1","type":"Wallet","brand":"ApplePay","additionalData":{"merchantIdentifier":"merchant.com.example","countryCode":"GB"}}"""
+        )
+        val session = sessionDetails().copy(
+            configs = Configs(paymentMethods = listOf(applePay), enabledFields = emptyList())
+        )
+
+        val model = session.toUiModel()
+
+        assertTrue(model.methodFlags.isApplePayVisible)
+        assertEquals("merchant.com.example", model.applePayAdditionData?.merchantIdentifier)
+        assertEquals("GB", model.applePayAdditionData?.countryCode)
     }
 
     private fun order(vararg itemNames: String?) = OrderDetails(

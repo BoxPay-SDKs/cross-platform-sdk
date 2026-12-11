@@ -250,4 +250,6 @@
     <string name="edit_card_nickname_error">별칭을 업데이트하지 못했습니다. 다시 시도해 주세요.</string>
     <string name="nickname_invalid_chars">문자, 숫자, 공백 및 . _ \' - 만 사용하세요</string>
     <string name="nickname_looks_like_card">별칭은 카드 번호처럼 보일 수 없습니다</string>
+    <string name="apple_pay_unavailable_header">Apple Pay를 사용할 수 없습니다</string>
+    <string name="apple_pay_unavailable_desc">Apple Pay를 열 수 없습니다. 다른 결제 수단을 선택해 주세요.</string>
 </resources>
