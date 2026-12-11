@@ -2,6 +2,9 @@ package com.crossplatform.sdk.presentation
 
 import com.crossplatform.sdk.domain.handler.ApplePayCapability
 import com.crossplatform.sdk.domain.handler.ApplePayNetwork
+import com.crossplatform.sdk.domain.handler.ExpressCheckoutPaymentResult
+import com.crossplatform.sdk.domain.handler.applePayAmountText
+import com.crossplatform.sdk.domain.handler.applePayTokenResult
 import com.crossplatform.sdk.domain.handler.applePayCapabilitiesFor
 import com.crossplatform.sdk.domain.handler.applePayNetworksFor
 import com.crossplatform.sdk.domain.handler.firstNonBlank
@@ -53,6 +56,30 @@ class ApplePayRulesTest {
     @Test
     fun `there is no built in merchant identifier`() {
         assertNull(firstNonBlank(null, "", null))
+    }
+
+    @Test
+    fun `amount sent to Apple Pay is rounded to three decimals`() {
+        assertEquals("11.2", applePayAmountText(11.200000000000001))
+        assertEquals("0.3", applePayAmountText(0.1 + 0.2))
+        assertEquals("1.235", applePayAmountText(1.2346))
+        assertEquals("100.0", applePayAmountText(100.0))
+    }
+
+    @Test
+    fun `an authorised payment with a token succeeds`() {
+        assertEquals(
+            ExpressCheckoutPaymentResult.Success(applePayToken = "token"),
+            applePayTokenResult("token")
+        )
+    }
+
+    @Test
+    fun `an empty token is a failure`() {
+        val result = applePayTokenResult("  ")
+
+        assertTrue(result is ExpressCheckoutPaymentResult.Failure)
+        assertFalse(result.canUseAnotherMethod)
     }
 
     @Test

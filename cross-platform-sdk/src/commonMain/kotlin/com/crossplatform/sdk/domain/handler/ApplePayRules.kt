@@ -1,6 +1,7 @@
 package com.crossplatform.sdk.domain.handler
 
 import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
+import kotlin.math.roundToLong
 
 // Apple Pay decisions that need no PassKit types, kept here so they can be unit tested.
 
@@ -37,6 +38,15 @@ internal fun applePayCapabilitiesFor(names: List<String>): List<ApplePayCapabili
 /** The first value that is set, in priority order. Null when none is. */
 internal fun firstNonBlank(vararg values: String?): String? =
     values.firstOrNull { !it.isNullOrBlank() }?.trim()
+
+/** Amount as given to PassKit: up to 3 decimals, which drops floating point noise. */
+internal fun applePayAmountText(amount: Double): String =
+    ((amount * 1000).roundToLong() / 1000.0).toString()
+
+/** The outcome of an authorised payment. The token is empty on the Simulator. */
+internal fun applePayTokenResult(token: String): ExpressCheckoutPaymentResult =
+    if (token.isNotBlank()) ExpressCheckoutPaymentResult.Success(applePayToken = token)
+    else ExpressCheckoutPaymentResult.Failure("Apple Pay returned an empty payment token")
 
 /** What the checkout does once the Apple Pay sheet is done with. */
 internal fun handleApplePayResult(

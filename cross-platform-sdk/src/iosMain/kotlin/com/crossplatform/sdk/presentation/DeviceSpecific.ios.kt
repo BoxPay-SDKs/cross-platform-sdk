@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.crossplatform.sdk.domain.handler.AffirmExpressCheckoutConfig
 import com.crossplatform.sdk.domain.handler.ApplePayCapability
 import com.crossplatform.sdk.domain.handler.ApplePayNetwork
+import com.crossplatform.sdk.domain.handler.applePayAmountText
+import com.crossplatform.sdk.domain.handler.applePayTokenResult
 import com.crossplatform.sdk.domain.handler.applePayCapabilitiesFor
 import com.crossplatform.sdk.domain.handler.applePayNetworksFor
 import com.crossplatform.sdk.domain.handler.firstNonBlank
@@ -88,7 +90,6 @@ import platform.UIKit.UIImageWriteToSavedPhotosAlbum
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
-import kotlin.math.roundToLong
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -359,8 +360,7 @@ internal class IosPaymentHandler() : ExpressCheckoutPaymentHandler {
     private fun summaryItem(label: String, amount: Double) =
         PKPaymentSummaryItem.summaryItemWithLabel(
             label = label,
-            // up to 3 decimals, which drops floating point noise such as 11.200000000000001
-            amount = NSDecimalNumber(string = ((amount * 1000).roundToLong() / 1000.0).toString())
+            amount = NSDecimalNumber(string = applePayAmountText(amount))
         )
 
     // 3DS is mandatory; the others are added when the session asks for them.
@@ -457,11 +457,9 @@ private class PaymentDelegate(
         handler: (PKPaymentAuthorizationResult?) -> Unit
     ) {
         val token = didAuthorizePayment.token.paymentData.toByteArray().decodeToString()
-        // paymentData is empty on the simulator
-        val hasToken = token.isNotBlank()
+        result = applePayTokenResult(token)
+        val hasToken = result is ExpressCheckoutPaymentResult.Success
         if (!hasToken) NSLog("BoxPay: Apple Pay token is empty. Expected on the Simulator; use a real device.")
-        result = if (hasToken) ExpressCheckoutPaymentResult.Success(applePayToken = token)
-        else ExpressCheckoutPaymentResult.Failure("Apple Pay returned an empty payment token")
 
         handler(
             PKPaymentAuthorizationResult(
