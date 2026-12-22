@@ -146,6 +146,7 @@
     <string name="upi_timer_info">समय समाप्त होने से पहले अपना UPI ऐप खोलें और भुगतान की पुष्टि करें</string>
     <string name="card_ending_with">**** %1$s पर समाप्त होने वाला कार्ड</string>
     <string name="native_otp_expired_desc">भुगतान जारी रखने के लिए कृपया सत्र पुनः आरंभ करें।</string>
+    <string name="card_ending_in">%1$s, अंतिम अंक %2$s</string>
 
     <!--    String resources with values-->
     <string name="duration_months_x">%1$s महीने x</string>

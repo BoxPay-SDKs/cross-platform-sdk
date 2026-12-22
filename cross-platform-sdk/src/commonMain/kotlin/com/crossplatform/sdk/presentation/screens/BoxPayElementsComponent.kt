@@ -182,8 +182,8 @@ internal fun BoxPayElementsComponent(
             modifier           = Modifier.fillMaxSize(),
         ) {
             WebViewScreen(
-                url = viewModel.setWebViewUrl.value,
-                html = viewModel.setWebViewHtml.value,
+                url = viewModel.url.value,
+                html = viewModel.htmlString.value,
                 onBackPress = {result ->
                     viewModel.callFetchStatus(result ?: "")
                     viewModel.setWebViewScreen(false)
@@ -219,7 +219,9 @@ internal fun BoxPayElementsComponent(
                 showCancelModal.value = false
                 viewModel.showNativeOtpBottomSheet.value = false
                 viewModel.nativeOtpPageExpired()
-            }
+            },
+            issuerBankName = viewModel.cardIssuerDetails.value,
+            cardLast4 = viewModel.cardLast4.value
         )
     }
 

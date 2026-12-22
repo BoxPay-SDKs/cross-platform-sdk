@@ -7,6 +7,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,16 +61,20 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
+import com.crossplatform.sdk.presentation.formatAmount
 import com.crossplatform.sdk.presentation.getDeviceDetails
 import com.crossplatform.sdk.presentation.rememberOtpAutoReader
 import com.crossplatform.sdk.presentation.theme.LocalSDKFonts
 import com.crossplatform.sdk.presentation.toComposeColor
 import crossplatformsdk.cross_platform_sdk.generated.resources.Res
 import crossplatformsdk.cross_platform_sdk.generated.resources.cancel_cta
+import crossplatformsdk.cross_platform_sdk.generated.resources.card_ending_in
 import crossplatformsdk.cross_platform_sdk.generated.resources.continue_on_bank_page_cta
 import crossplatformsdk.cross_platform_sdk.generated.resources.enter_otp_desc
 import crossplatformsdk.cross_platform_sdk.generated.resources.enter_otp_error_message
@@ -111,7 +116,9 @@ internal fun NativeOTPBottomSheet(
     cardBrand: String,
     isOtpInvalid: Boolean,
     isLoading : Boolean,
-    onPageTimerExpired : () -> Unit
+    onPageTimerExpired : () -> Unit,
+    issuerBankName : String,
+    cardLast4 : String
 ) {
     val buttonTextColor = CheckoutDetailsHandler.buttonTextColorFlow.collectAsStateWithLifecycle()
     val buttonColor = CheckoutDetailsHandler.buttonColorFlow.collectAsStateWithLifecycle()
@@ -181,24 +188,26 @@ internal fun NativeOTPBottomSheet(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
-                // ---- Header bar: expiry chip on the left, brand mark on the right ----
-                // The ticking countdown lives entirely inside PageExpiryTimer so its
-                // per-second state changes don't force this outer Column to recompose.
+                // ---- Header bar: expiry chip ----
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.Start,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     TimerChip(
                         text = stringResource(Res.string.native_otp_page_timer, formatTime(secondsLeft)),
                         accentColor = accentColor
                     )
-                    Image(
-                        painter = painterResource(cardSelectedIcon),
-                        contentDescription = null,
-                        modifier = Modifier.size(60.dp)
-                    )
                 }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // ---- Card summary: brand icon | "<bank> ending in <last4>" | amount ----
+                CardSummaryRow(
+                    iconRes = cardSelectedIcon,
+                    bankText = stringResource(Res.string.card_ending_in, issuerBankName, cardLast4),
+                    amountText = "$currencyCode ${formatAmount(amount.value)}"
+                )
 
                 Spacer(modifier = Modifier.height(20.dp))
 
@@ -415,6 +424,48 @@ internal fun KeyboardDoneBar(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CardSummaryRow(
+    iconRes: DrawableResource,
+    bankText: String,
+    amountText: String
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color(0xFFF9F9F8))
+            .border(1.dp, Color(0xFFE1E1E6), shape)
+            .padding(horizontal = 12.dp, vertical = 12.dp)
+    ) {
+        Image(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            modifier = Modifier.size(44.dp)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = bankText,
+            modifier = Modifier.weight(1f),
+            fontFamily = LocalSDKFonts.current.primary,
+            fontSize = 13.sp,
+            color = Color(0xFF6B6D76),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = amountText,
+            fontFamily = LocalSDKFonts.current.primary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = LocalSDKColors.current.textPrimary
+        )
     }
 }
 

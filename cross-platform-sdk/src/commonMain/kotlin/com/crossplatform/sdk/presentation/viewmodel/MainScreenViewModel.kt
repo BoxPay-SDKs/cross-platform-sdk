@@ -98,6 +98,9 @@ internal class MainScreenViewModel(
     val isNativeOtpLoading = mutableStateOf(false)
     var cardSelectedNetwork = mutableStateOf("")
 
+    val cardIssuerDetails = mutableStateOf("")
+    val cardLast4 = mutableStateOf("")
+
     val qrTimer = mutableStateOf(0)
     val qrImage = mutableStateOf("")
     val revolutOrderToken = mutableStateOf("")
@@ -632,9 +635,11 @@ internal class MainScreenViewModel(
                     stopFetchStatusPolling()
                     isBoxPayAnimationLoading.value = it
                 },
-                onSetNativeOtp = { min, max, responseUrl, html ->
+                onSetNativeOtp = { min, max, responseUrl, html, issuer, last4 ->
                     minOtpLength.value = min
                     maxOtpLength.value = max
+                    cardIssuerDetails.value = issuer
+                    cardLast4.value = last4
                     if(html.isBlank()) {
                         setWebViewUrl.value = responseUrl
                     } else {
@@ -701,7 +706,7 @@ internal class MainScreenViewModel(
                 onOpenUpiIntent = {_ ->
                     // no operation
                 },
-                onSetNativeOtp = { _, _, _, _ ->
+                onSetNativeOtp = { _, _, _, _,_,_ ->
                     // no op
                 },
                 errorMessage = CheckoutDetailsHandler.checkoutDetails.errorMessage,

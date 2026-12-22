@@ -146,6 +146,7 @@
     <string name="upi_timer_info">Buka aplikasi UPI Anda dan konfirmasi pembayaran sebelum waktu habis</string>
     <string name="card_ending_with">Kartu berakhiran **** %1$s</string>
     <string name="native_otp_expired_desc">Mulai ulang sesi untuk melanjutkan pembayaran.</string>
+    <string name="card_ending_in">%1$s berakhir dengan %2$s</string>
 
     <!--    String resources with values-->
     <string name="duration_months_x">%1$s bulan x</string>

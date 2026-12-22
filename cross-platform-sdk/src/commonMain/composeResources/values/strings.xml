@@ -146,6 +146,7 @@
     <string name="upi_timer_info">Open your UPI application and confirm the payment before the time expires</string>
     <string name="card_ending_with">Card ending **** %1$s</string>
     <string name="native_otp_expired_desc">Please restart the session to continue payment.</string>
+    <string name="card_ending_in">%1$s ending in %2$s</string>
 
 <!--    String resources with values-->
     <string name="duration_months_x">%1$s months x</string>

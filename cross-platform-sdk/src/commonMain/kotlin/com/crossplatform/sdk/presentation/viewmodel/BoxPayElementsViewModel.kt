@@ -75,8 +75,6 @@ internal class BoxPayElementsViewModel (
     private var countryData: Map<String, CountryDetailsModel> = emptyMap()
     private var countdownJob: Job? = null
     val isBoxPayAnimationLoading = MutableStateFlow(false)
-    val setWebViewUrl = mutableStateOf("")
-    val setWebViewHtml = mutableStateOf("")
     val proceedToTimer = mutableStateOf(false)
     val upiId = mutableStateOf("")
     val upiIntentUrl = mutableStateOf("")
@@ -119,6 +117,8 @@ internal class BoxPayElementsViewModel (
 
     var cardNumberValid  =  mutableStateOf(true)
     val showNativeOtpBottomSheet = mutableStateOf(false)
+    val cardIssuerDetails = mutableStateOf("")
+    val cardLast4 = mutableStateOf("")
     val isNativeOtpInvalid = mutableStateOf(false)
     val appliedSurcharge = mutableStateOf<List<SurchargeModel>>(emptyList())
     var cardExpiryValid  =  mutableStateOf(true)
@@ -312,9 +312,117 @@ internal class BoxPayElementsViewModel (
 
 
     override fun onCleared() {
+        clearAllData()
         super.onCleared()
+    }
+
+    /** Stops background work and resets every field to its initial value. */
+    private fun clearAllData() {
+        stopBackgroundWork()
+        resetSharedCheckoutState()   // must run before resetCardData()
+        resetSessionData()
+        resetCardData()
+        resetOtpData()
+        resetUpiAndQrData()
+        resetWebViewData()
+        resetListsAndSelection()
+    }
+
+    private fun stopBackgroundWork() {
         lifecycleObserver.stop()
+        stopFetchStatusPolling()
         countdownJob?.cancel()
+        countdownJob = null
+    }
+
+    private fun resetSharedCheckoutState() {
+        // Removes any card surcharge from the shared checkout amount
+        clearSurcharge()
+        CheckoutDetailsHandler.setIsWebViewVisible(false)
+    }
+
+    private fun resetSessionData() {
+        _state.value = UiState.Loading
+        isSessionLoaded = false
+        countryData = emptyMap()
+        isBoxPayAnimationLoading.value = false
+        isToastVisible.value = false
+    }
+
+    private fun resetCardData() {
+        // Entered details
+        cardNumberText.value = ""
+        cardHolderNameText.value = ""
+        cardExpiryText.value = ""
+        cardCvvText.value = ""
+        cardNickNameText.value = ""
+
+        // Validation
+        cardNumberError.value = false
+        cardHolderNameError.value = false
+        cardExpiryError.value = false
+        cardCvvError.value = false
+        cardNumberErrorText.value = "Required"
+        cardHolderNameErrorText.value = "Required"
+        cardExpiryErrorText.value = "Required"
+        cardCvvErrorText.value = "Required"
+        cardExpiryValid.value = true
+        cardValid.value = false
+
+        // Number rules (also resets cardNumberValid and methodEnabled)
+        resetCardNumberRules()
+        maxCvvLength.value = 3
+
+        // Card info
+        _cardDetails.value = UiState.Loading
+        lastFetchedBin = null
+        cardSelectedNetwork.value = ""
+        cardSelectedSpecification.value = ""
+        cardSelectedIcon.value = Res.drawable.ic_card
+        appliedSurcharge.value = emptyList()
+        amountBeforeSurcharge.value = 0.0
+
+        // Card UI
+        isSavedCardCheckBoxClicked.value = true
+        showCvvInfo.value = false
+        showKnowMoreDialog.value = false
+    }
+
+    private fun resetOtpData() {
+        showNativeOtpBottomSheet.value = false
+        showExpiredNativeOtpBottomSheet.value = false
+        cardIssuerDetails.value = ""
+        cardLast4.value = ""
+        minOtpLength.value = 0
+        maxOtpLength.value = 0
+        isNativeOtpInvalid.value = false
+        isNativeOtpLoading.value = false
+    }
+
+    private fun resetUpiAndQrData() {
+        upiId.value = ""
+        upiIntentUrl.value = ""
+        isUpiOpening.value = false
+        proceedToTimer.value = false
+        qrImage.value = ""
+        qrTimer.value = 0
+        isQRLoaded.value = false
+    }
+
+    private fun resetWebViewData() {
+        showWebViewScreen.value = false
+        url.value = null
+        htmlString.value = null
+    }
+
+    private fun resetListsAndSelection() {
+        recommendedList.value = emptyList()
+        upiRecommendedList.value = emptyList()
+        cardsRecommendedList.value = emptyList()
+        allBanks.value = emptyList()
+        netBankingSearchQuery.value = ""
+        _uiState.value = UiState.Loading
+        _paySelection.value = PaySelection.None
     }
 
     fun postUpiCollectRequest(shopperVpa : String, type : String, instrumentRef : String? = null, saveInstrument : Boolean = false) {
@@ -330,12 +438,10 @@ internal class BoxPayElementsViewModel (
             handlePaymentResponse(
                 response = response,
                 onSetPaymentUrl = {
-                    setWebViewUrl.value = it
-                    setWebViewScreen(true)
+                    // no op
                 },
                 onSetPaymentHtml = {
-                    setWebViewHtml.value = it
-                    setWebViewScreen(true)
+                    // no op
                 },
                 onNavigateToTimer = {
                     proceedToTimer.value = true
@@ -373,12 +479,10 @@ internal class BoxPayElementsViewModel (
             handlePaymentResponse(
                 response = response,
                 onSetPaymentUrl = {
-                    setWebViewUrl.value = it
-                    setWebViewScreen(true)
+                    // no op
                 },
                 onSetPaymentHtml = {
-                    setWebViewHtml.value = it
-                    setWebViewScreen(true)
+                    // no op
                 },
                 onNavigateToTimer = {
                     // no operations
@@ -546,28 +650,41 @@ internal class BoxPayElementsViewModel (
             handlePaymentResponse(
                 response = response,
                 isCardPayment = true,
-                onSetPaymentUrl = {
-                    setWebViewUrl.value = it
+                onSetPaymentHtml = {html ->
+                    htmlString.value = html
                     setWebViewScreen(true)
                 },
-                onSetPaymentHtml = {
-                    setWebViewHtml.value = it
-                    setWebViewScreen(true)
+                onOpenUpiIntent = {
+                    // no operations
                 },
                 onNavigateToTimer = {
-                    // no operation
+                    // no operations
                 },
-                onOpenQr = {_, _ ->
-                    // no operation
+                onOpenQr = {_,_ ->
+                    // no operations
                 },
-                onOpenUpiIntent = {_ ->
-                    // no operation
+                onSetPaymentUrl = {responseUrl ->
+                    url.value = responseUrl
+                    setWebViewScreen(true)
                 },
-                errorMessage = CheckoutDetailsHandler.checkoutDetails.errorMessage,
+                onSetNativeOtp = { min, max, responseUrl, html, issuer, last4 ->
+                    minOtpLength.value = min
+                    maxOtpLength.value = max
+                    cardIssuerDetails.value = issuer
+                    cardLast4.value = last4
+                    if(html.isBlank()) {
+                        url.value = responseUrl
+                    } else {
+                        htmlString.value = html
+                    }
+                    showNativeOtpBottomSheet.value = true
+                    isBoxPayAnimationLoading.value = false
+                },
                 setIsBoxPayAnimationVisible = {
                     stopFetchStatusPolling()
                     isBoxPayAnimationLoading.value = it
-                },
+                                              },
+                errorMessage = CheckoutDetailsHandler.checkoutDetails.errorMessage,
                 notifyComponentsHandler = {
                     deliverPaymentResult()
                 }
@@ -632,12 +749,10 @@ internal class BoxPayElementsViewModel (
             handlePaymentResponse(
                 response = response,
                 onSetPaymentUrl = {
-                    setWebViewUrl.value = it
-                    setWebViewScreen(true)
+                    // no op
                 },
                 onSetPaymentHtml = {
-                    setWebViewHtml.value = it
-                    setWebViewScreen(true)
+                    // no op
                 },
                 onNavigateToTimer = {
                     // no operations
@@ -743,7 +858,7 @@ internal class BoxPayElementsViewModel (
                 onOpenUpiIntent = {_ ->
                     // no operation
                 },
-                onSetNativeOtp = { _, _, _, _ ->
+                onSetNativeOtp = { _, _, _, _,_,_ ->
                     // no op
                 },
                 errorMessage = CheckoutDetailsHandler.checkoutDetails.errorMessage,
@@ -1001,9 +1116,11 @@ internal class BoxPayElementsViewModel (
                     url.value = responseUrl
                     setWebViewScreen(true)
                 },
-                onSetNativeOtp = { min, max, responseUrl, html ->
+                onSetNativeOtp = { min, max, responseUrl, html, issuer, last4 ->
                     minOtpLength.value = min
                     maxOtpLength.value = max
+                    cardIssuerDetails.value = issuer
+                    cardLast4.value = last4
                     if(html.isBlank()) {
                         url.value = responseUrl
                     } else {

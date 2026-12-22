@@ -146,6 +146,7 @@
     <string name="upi_timer_info">நேரம் முடிவதற்குள் உங்கள் UPI ஆப்பைத் திறந்து கட்டணத்தை உறுதிப்படுத்தவும்</string>
     <string name="card_ending_with">**** %1$s இல் முடியும் கார்டு</string>
     <string name="native_otp_expired_desc">கட்டணத்தைத் தொடர அமர்வை மீண்டும் தொடங்கவும்.</string>
+    <string name="card_ending_in">%1$s, கடைசி 4 இலக்கங்கள் %2$s</string>
 
     <!--    String resources with values-->
     <string name="duration_months_x">%1$s மாதங்கள் x</string>

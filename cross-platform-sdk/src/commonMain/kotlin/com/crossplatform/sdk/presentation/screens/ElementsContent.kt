@@ -774,7 +774,7 @@ private fun NewCardForm(
         isSavedCardCheckBoxClicked   = viewModel.isSavedCardCheckBoxClicked.value,
         modifier                     = Modifier.fillMaxWidth().wrapContentHeight(),
         normalCheckout               = false,
-        appliedSurcharge             = emptyList(),
+        appliedSurcharge             = viewModel.appliedSurcharge.value,
     )
 }
 

@@ -9,7 +9,13 @@ internal data class PaymentMethodPostResponse(
     @SerialName("transactionTimestampLocale") val transactionTimestampLocale: String,
     @SerialName("status") val status: TransactionStatus,
     @SerialName("actions") val actions: List<PaymentActions>? = null,
-    @SerialName("paymentMethod") val paymentMethod: Method
+    @SerialName("paymentMethod") val paymentMethod: Method,
+    @SerialName("additionalData") val additionalData : Additional? = null
+)
+
+@Serializable
+data class Additional(
+    @SerialName("last4Digits") val last4Digits : String? = null
 )
 
 @Serializable
@@ -41,5 +47,6 @@ internal data class PaymentActions(
 @Serializable
 internal data class Method(
     @SerialName("type") val type: String?,
-    @SerialName("brand") val brand : String?
+    @SerialName("brand") val brand : String?,
+    @SerialName("issuerTitle") val issuerTitle : String? = null
 )
