@@ -264,4 +264,7 @@
     <string name="apple_pay_unavailable_desc">Apple Pay could not be opened. Please choose another payment method.</string>
     <string name="upi_unavailable_info">No UPI payment option is available on this device.</string>
     <string name="close_button_label">Close</string>
+    <string name="method_not_enabled_for_token">%1$s is not enabled for this checkout token</string>
+    <string name="method_not_available_on_device">%1$s is not available on this device</string>
+    <string name="no_selected_method_for_token">None of the selected payment methods is available for this checkout token</string>
 </resources>

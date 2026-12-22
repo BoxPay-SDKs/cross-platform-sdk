@@ -1,5 +1,6 @@
 package com.application.androidkmpapp
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -40,6 +41,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        BoxPayElementsView.register(this)
         enableEdgeToEdge()
         setContent {
             CrossplatformsdkTheme {
@@ -129,6 +131,12 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (BoxPayElementsView.handleActivityResult(this, requestCode, resultCode, data)) return
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     fun openBoxPayCheckout(config: BoxPayConfig) {

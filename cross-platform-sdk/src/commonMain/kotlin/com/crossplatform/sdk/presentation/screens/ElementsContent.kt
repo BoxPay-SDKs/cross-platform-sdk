@@ -72,12 +72,15 @@ import com.crossplatform.sdk.presentation.components.ShimmerView
 import com.crossplatform.sdk.presentation.components.UPIComponent
 import com.crossplatform.sdk.presentation.theme.LocalSDKColors
 import com.crossplatform.sdk.presentation.theme.LocalSDKFonts
+import com.crossplatform.sdk.presentation.withoutBrands
 import com.crossplatform.sdk.presentation.viewmodel.BoxPayElementsViewModel
 import crossplatformsdk.cross_platform_sdk.generated.resources.Res
 import crossplatformsdk.cross_platform_sdk.generated.resources.upi_unavailable_info
 import crossplatformsdk.cross_platform_sdk.generated.resources.confirm_to_delete_card_header
+import crossplatformsdk.cross_platform_sdk.generated.resources.method_not_enabled_for_token
 import crossplatformsdk.cross_platform_sdk.generated.resources.no_cta
 import crossplatformsdk.cross_platform_sdk.generated.resources.yes_cta
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -124,6 +127,9 @@ private object PaymentTypes {
     const val WALLET           = "wallet"
 }
 
+/** Wallets that are express tabs of their own, so never listed under Wallet. */
+internal val EXPRESS_WALLET_BRANDS = setOf("ApplePay", "GooglePay", "RevolutPay")
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Root composable
 // ─────────────────────────────────────────────────────────────────────────────
@@ -133,6 +139,7 @@ internal fun ElementsContent(
     viewModel                : BoxPayElementsViewModel,
     handler                  : BoxPayElementsHandler?,
     availableMethods         : List<PaymentMethodTab>,
+    isMethodEnabled          : (PaymentMethodTab) -> Boolean,
     upiMethodFlags           : MainScreenModel.MethodFlags,
     selectedMethod           : PaymentMethodTab,
     savedUpiList             : List<SelectedPaymentMethod>,
@@ -182,7 +189,8 @@ internal fun ElementsContent(
         Column(
             modifier            = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                // An express tab's button is drawn below by ElementsExpressCheckout
+                .padding(horizontal = 16.dp, vertical = if (selectedMethod.isExpressButton) 4.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             AnimatedContent(
@@ -196,7 +204,9 @@ internal fun ElementsContent(
                 LaunchedEffect(method) {
                     viewModel.setPaySelection(BoxPayElementsViewModel.PaySelection.None)
                 }
-                when (method) {
+                if (!isMethodEnabled(method)) {
+                    MethodMessage(Res.string.method_not_enabled_for_token, method)
+                } else when (method) {
                     PaymentMethodTab.UPI ->
                         UpiTab(
                             viewModel              = viewModel,
@@ -269,10 +279,31 @@ internal fun ElementsContent(
 
                     PaymentMethodTab.EMI ->
                         EmiTab()
+
+                    PaymentMethodTab.GOOGLEPAY,
+                    PaymentMethodTab.APPLEPAY,
+                    PaymentMethodTab.REVOLUTPAY,
+                    PaymentMethodTab.AFFIRM -> Unit
                 }
             }
         }
     }
+}
+
+/** Shown in place of a method that cannot be used. */
+@Composable
+internal fun MethodMessage(
+    message : StringResource,
+    method  : PaymentMethodTab,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text       = stringResource(message, method.displayName),
+        fontFamily = LocalSDKFonts.current.primary,
+        fontSize   = 14.sp,
+        color      = LocalSDKColors.current.textPrimary,
+        modifier   = modifier.fillMaxWidth().padding(vertical = 8.dp),
+    )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -842,7 +873,10 @@ private fun InstrumentListTab(
             ShimmerView(modifier = Modifier.fillMaxWidth().wrapContentHeight())
 
         is UiState.Success -> {
-            val list = (uiState as UiState.Success).data
+            val allItems = (uiState as UiState.Success).data
+            val list = if (paymentType == PaymentTypes.WALLET) {
+                allItems.withoutBrands(EXPRESS_WALLET_BRANDS)
+            } else allItems
             BankComponent(
                 modifier                      = Modifier.fillMaxWidth().height(400.dp).verticalScroll(rememberScrollState()),
                 list                          = list,
@@ -931,7 +965,7 @@ private fun MethodTabBar(
                 verticalArrangement = Arrangement.Bottom,
             ) {
                 Text(
-                    text       = method.name,
+                    text       = if (method.isExpressButton) method.displayName.uppercase() else method.name,
                     fontFamily = LocalSDKFonts.current.primary,
                     fontSize   = 14.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,

@@ -1,7 +1,9 @@
 package com.crossplatform
 
 import android.content.Context
+import android.content.Intent
 import android.view.View
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -12,8 +14,35 @@ import com.crossplatform.sdk.BoxPayCommonElements
 import com.crossplatform.sdk.data.handler.BoxPayElementsHandler
 import com.crossplatform.sdk.data.handler.CommonSDKDismissHandler
 import com.crossplatform.sdk.domain.model.PaymentMethodTab
+import com.crossplatform.sdk.payments.AffirmSDK
+import com.crossplatform.sdk.payments.RevolutPaySDK
+import com.crossplatform.sdk.payments.RevolutPaySupport
 
 object BoxPayElementsView {
+
+    /**
+     * Needed for Revolut Pay and Affirm express checkout: call from the host activity's onCreate(),
+     * before setContent(). Without it those two buttons stay hidden. Google Pay does not need it.
+     */
+    @JvmStatic
+    fun register(activity: ComponentActivity) {
+        if (RevolutPaySupport.isAvailable()) {
+            RevolutPaySDK.register(activity)
+        }
+        AffirmSDK.register(activity)
+    }
+
+    /**
+     * Affirm returns its result here: forward the host activity's onActivityResult().
+     * Returns true when the result belonged to Affirm.
+     */
+    @JvmStatic
+    fun handleActivityResult(
+        activity: ComponentActivity,
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ): Boolean = AffirmSDK.handleActivityResult(activity, requestCode, resultCode, data)
 
     @JvmStatic
     @JvmOverloads

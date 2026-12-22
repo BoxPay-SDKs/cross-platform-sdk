@@ -1,5 +1,9 @@
 package com.crossplatform.sdk.presentation.screens
 
+import crossplatformsdk.cross_platform_sdk.generated.resources.no_selected_method_for_token
+import crossplatformsdk.cross_platform_sdk.generated.resources.Res
+import org.jetbrains.compose.resources.stringResource
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.crossplatform.sdk.data.handler.BoxPayElementsHandler
 import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
 import com.crossplatform.sdk.data.model.AnalyticsEvents
+import com.crossplatform.sdk.domain.model.MainScreenModel
 import com.crossplatform.sdk.domain.model.PaymentMethodTab
 import com.crossplatform.sdk.presentation.BackHandler
 import com.crossplatform.sdk.presentation.UiState
@@ -31,7 +36,9 @@ import com.crossplatform.sdk.presentation.components.NativeOTPBottomSheet
 import com.crossplatform.sdk.presentation.components.NativeOtpExpiredBottomSheet
 import com.crossplatform.sdk.presentation.components.ShimmerView
 import com.crossplatform.sdk.presentation.components.ShowLoadingComponent
+import com.crossplatform.sdk.presentation.theme.LocalSDKFonts
 import com.crossplatform.sdk.presentation.viewmodel.BoxPayElementsViewModel
+import com.crossplatform.sdk.presentation.withoutBrands
 import org.koin.compose.viewmodel.koinViewModel
 import com.crossplatform.sdk.presentation.theme.LocalSDKColors
 
@@ -63,8 +70,12 @@ internal fun BoxPayElementsComponent(
         mutableStateOf(false)
     }
 
-    val selectedMethod = remember {
-        mutableStateOf(paymentMethodList.firstOrNull() ?: PaymentMethodTab.UPI)
+    val buttons = paymentMethodList.filter { it.isExpressButton }
+    val requested = paymentMethodList.distinct().ifEmpty { listOf(PaymentMethodTab.UPI) }
+
+    // The tab the shopper tapped, null until they tap one
+    val tappedTab = remember {
+        mutableStateOf<PaymentMethodTab?>(null)
     }
 
     val canPay by viewModel.isPayable.collectAsState()
@@ -87,76 +98,113 @@ internal fun BoxPayElementsComponent(
     val webViewSheetState  = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val upiTimerSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    when (screenState) {
-        is UiState.Error -> {
-            val message = (screenState as UiState.Error).message
-            Text("Welcome to error screen $message")
-            LaunchedEffect(message) {
-                viewModel.callUiAnalytics(
-                    event      = AnalyticsEvents.SDK_CRASH.value,
-                    screenName = "BoxPayElements",
-                    message    = "BoxPay elements not loaded $message",
+    val session = (screenState as? UiState.Success<MainScreenModel>)?.data
+    // A lone method stays and says why it cannot be used; among several, unusable ones are hidden
+    val tabs = when {
+        session == null -> emptyList()
+        requested.size == 1 -> requested
+        else -> requested.filter { session.offers(it) && it !in viewModel.unavailableButtons.value }
+    }
+    val currentTab = tappedTab.value?.takeIf { it in tabs } ?: tabs.firstOrNull()
+
+    // Loads the list for the tab on screen, including the first one
+    LaunchedEffect(currentTab) {
+        if (currentTab == PaymentMethodTab.WALLET ||
+            currentTab == PaymentMethodTab.NETBANKING ||
+            currentTab == PaymentMethodTab.BUYNOWPAYLATER
+        ) {
+            viewModel.loadBanksList(currentTab.name)
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        when (screenState) {
+            is UiState.Error -> {
+                val message = (screenState as UiState.Error).message
+                Text("Welcome to error screen $message")
+                LaunchedEffect(message) {
+                    viewModel.callUiAnalytics(
+                        event      = AnalyticsEvents.SDK_CRASH.value,
+                        screenName = "BoxPayElements",
+                        message    = "BoxPay elements not loaded $message",
+                    )
+                }
+            }
+            UiState.Loading ->  ShimmerView(modifier = Modifier.wrapContentHeight().fillMaxWidth().padding(horizontal = 16.dp))
+            is UiState.Success -> {
+                val response = (screenState as UiState.Success).data
+                // No early return: the WebView and UPI timer sheets below must stay composed while loading
+                if (boxPayAnimationVisible) {
+                    ShowLoadingComponent(Modifier.fillMaxWidth().wrapContentHeight())
+                } else if (currentTab != null) ElementsContent(
+                    viewModel        = viewModel,
+                    availableMethods = tabs,
+                    isMethodEnabled  = { response.offers(it) },
+                    upiMethodFlags   = response.methodFlags,
+                    selectedMethod   = currentTab,
+                    savedUpiList     = viewModel.upiRecommendedList.value,
+                    savedCardsList = viewModel.cardsRecommendedList.value,
+                    isBoxPayProceedButtonVisible = isBoxPayProceedButtonVisible,
+                    handler = handler,
+                    uiConfig = ElementsUiConfig(
+                        ctaBorderRadius      = ctaBorderRadius,
+                        buttonColor          = buttonColor,
+                        buttonTextColor      = buttonTextColor,
+                        focusedBorderColor   = focusedBorder,
+                        unfocusedBorderColor = unfocusedBorder,
+                        currencySymbol       = currencyCode,
+                        amount               = amount,
+                    ),
+
+                    qrState = QrState(
+                        showQROnLoad = showQROnLoad.value,
+                        isQRLoaded   = viewModel.isQRLoaded.value,
+                        qrImage      = viewModel.qrImage.value,
+                        qrTimer      = viewModel.qrTimer.value,
+                    ),
+
+                    shopperToken = shopperToken,
+
+                    onMethodSelected = { method ->
+                        viewModel.removeQRFromView()
+                        tappedTab.value = method
+                    },
+
+                    stopFetchStatusPolling = { viewModel.stopFetchStatusPolling() },
+                    onQrExpired            = { viewModel.onUpiWindowEnded() },
+                    postUPIQrRequest       = { type -> viewModel.postUPIQrRequest(type) },
+                    postUpiCollectRequest  = { shopperVpa, type, instrumentRef, saveInstrument ->
+                        viewModel.postUpiCollectRequest(
+                            shopperVpa     = shopperVpa,
+                            type           = type,
+                            instrumentRef  = instrumentRef,
+                            saveInstrument = saveInstrument,
+                        )
+                    },
+                    postUpiIntentRequest   = { selectedIntent, type ->
+                        viewModel.postUpiIntentRequest(selectedIntent = selectedIntent, type = type)
+                    },
+                    onProceedCardRequest   = {
+                        val surchargeList = viewModel.resolveSurchargeList( "card", viewModel.cardSelectedNetwork.value, viewModel.cardSelectedSpecification.value)
+                        viewModel.postCardRequest(it, surchargeList) },
+                ) else Text(
+                    text       = stringResource(Res.string.no_selected_method_for_token),
+                    fontFamily = LocalSDKFonts.current.primary,
+                    color      = LocalSDKColors.current.textPrimary,
+                    modifier   = Modifier.fillMaxWidth().padding(16.dp),
                 )
             }
         }
-        UiState.Loading ->  ShimmerView(modifier = Modifier.wrapContentHeight().fillMaxWidth().padding(horizontal = 16.dp))
-        is UiState.Success -> {
-            val response = (screenState as UiState.Success).data
-            if (boxPayAnimationVisible) {
-                ShowLoadingComponent(Modifier.fillMaxWidth().wrapContentHeight())
-                return
-            }
 
-            ElementsContent(
-                viewModel        = viewModel,
-                availableMethods = paymentMethodList,
-                upiMethodFlags   = response.methodFlags,
-                selectedMethod   = selectedMethod.value,
-                savedUpiList     = viewModel.upiRecommendedList.value,
-                savedCardsList = viewModel.cardsRecommendedList.value,
-                isBoxPayProceedButtonVisible = isBoxPayProceedButtonVisible,
-                handler = handler,
-                uiConfig = ElementsUiConfig(
-                    ctaBorderRadius      = ctaBorderRadius,
-                    buttonColor          = buttonColor,
-                    buttonTextColor      = buttonTextColor,
-                    focusedBorderColor   = focusedBorder,
-                    unfocusedBorderColor = unfocusedBorder,
-                    currencySymbol       = currencyCode,
-                    amount               = amount,
-                ),
-
-                qrState = QrState(
-                    showQROnLoad = showQROnLoad.value,
-                    isQRLoaded   = viewModel.isQRLoaded.value,
-                    qrImage      = viewModel.qrImage.value,
-                    qrTimer      = viewModel.qrTimer.value,
-                ),
-
-                shopperToken = shopperToken,
-
-                onMethodSelected = { method ->
-                    viewModel.removeQRFromView()
-                    selectedMethod.value = method
-                },
-
-                stopFetchStatusPolling = { viewModel.stopFetchStatusPolling() },
-                onQrExpired            = { viewModel.onUpiWindowEnded() },
-                postUPIQrRequest       = { type -> viewModel.postUPIQrRequest(type) },
-                postUpiCollectRequest  = { shopperVpa, type, instrumentRef, saveInstrument ->
-                    viewModel.postUpiCollectRequest(
-                        shopperVpa     = shopperVpa,
-                        type           = type,
-                        instrumentRef  = instrumentRef,
-                        saveInstrument = saveInstrument,
-                    )
-                },
-                postUpiIntentRequest   = { selectedIntent, type ->
-                    viewModel.postUpiIntentRequest(selectedIntent = selectedIntent, type = type)
-                },
-                onProceedCardRequest   = {
-                    val surchargeList = viewModel.resolveSurchargeList( "card", viewModel.cardSelectedNetwork.value, viewModel.cardSelectedSpecification.value)
-                    viewModel.postCardRequest(it, surchargeList) },
+        // Its own slot, outside the loading switch: the Google Pay launcher and Revolut callback must outlive the loader
+        if (buttons.isNotEmpty() && session != null) {
+            ElementsExpressCheckout(
+                viewModel      = viewModel,
+                response       = session,
+                buttons        = buttons,
+                selected       = currentTab,
+                isTestEnv      = isTestEnv.value,
+                showButtons    = !boxPayAnimationVisible,
             )
         }
     }
@@ -166,8 +214,8 @@ internal fun BoxPayElementsComponent(
     if (showWebView) {
         ModalBottomSheet(
             onDismissRequest   = {
-                viewModel.onWebViewDismissed()
-                CheckoutDetailsHandler.setIsWebViewVisible(false)
+                viewModel.setWebViewScreen(false)
+                viewModel.callFetchStatus("")
             },
             sheetState         = webViewSheetState,
             dragHandle         = null,       // full height, no handle needed
@@ -283,3 +331,18 @@ internal fun BoxPayElementsComponent(
         }
     }
 }
+
+/** Whether the checkout token enables [tab]. */
+private fun MainScreenModel.offers(tab: PaymentMethodTab): Boolean =
+    when (tab) {
+        PaymentMethodTab.UPI -> methodFlags.isUPIVisible || methodFlags.isUPIOtmVisible
+        PaymentMethodTab.CARDS -> methodFlags.isCardsVisible
+        PaymentMethodTab.WALLET -> walletPaymentMethod.withoutBrands(EXPRESS_WALLET_BRANDS).isNotEmpty()
+        PaymentMethodTab.NETBANKING -> methodFlags.isNetBankingVisible
+        PaymentMethodTab.BUYNOWPAYLATER -> bnplPaymentMethod.isNotEmpty()
+        PaymentMethodTab.EMI -> methodFlags.isEMIVisible
+        PaymentMethodTab.GOOGLEPAY -> methodFlags.isGooglePayVisible
+        PaymentMethodTab.APPLEPAY -> methodFlags.isApplePayVisible
+        PaymentMethodTab.REVOLUTPAY -> methodFlags.isRevolutPayVisible
+        PaymentMethodTab.AFFIRM -> methodFlags.isAffirmPayVisible
+    }
