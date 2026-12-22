@@ -78,6 +78,8 @@ internal class CardScreenViewModel(
     val cardSelectedSpecification = mutableStateOf("")
 
     val amountBeforeSurcharge = mutableStateOf(0.0)
+    val cardIssuerDetails = mutableStateOf("")
+    val cardLast4 = mutableStateOf("")
 
     var isSavedCardCheckBoxClicked =  mutableStateOf(true)
     var showCvvInfo                =  mutableStateOf(false)
@@ -100,6 +102,11 @@ internal class CardScreenViewModel(
         val firstName = UserDataHandler.firstNameFlow.value.orEmpty().trim()
         val lastName  = UserDataHandler.lastNameFlow.value?.trim().orEmpty()
         cardHolderNameText.value = if (lastName.isNotEmpty()) "$firstName $lastName" else firstName
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        fetchStatusJob?.cancel()
     }
 
     fun fetchCardDetails(cardNumber : String, isTestEnv: Boolean) {
@@ -347,9 +354,11 @@ internal class CardScreenViewModel(
                     url.value = responseUrl
                     setWebViewScreen(true)
                 },
-                onSetNativeOtp = { min, max, responseUrl, html ->
+                onSetNativeOtp = { min, max, responseUrl, html, issuer, last4 ->
                     minOtpLength.value = min
                     maxOtpLength.value = max
+                    cardIssuerDetails.value = issuer
+                    cardLast4.value = last4
                     if(html.isBlank()) {
                         url.value = responseUrl
                     } else {
@@ -410,9 +419,11 @@ internal class CardScreenViewModel(
                 onOpenUpiIntent = {_ ->
                     // no operation
                 },
-                onSetNativeOtp = { min, max, responseUrl, html ->
+                onSetNativeOtp = { min, max, responseUrl, html, issuer, last4 ->
                     minOtpLength.value = min
                     maxOtpLength.value = max
+                    cardIssuerDetails.value = issuer
+                    cardLast4.value = last4
                     if(html.isBlank()) {
                         url.value = responseUrl
                     } else {
@@ -581,7 +592,7 @@ internal class CardScreenViewModel(
                 onOpenUpiIntent = {_ ->
                     // no operation
                 },
-                onSetNativeOtp = { _, _, _, _ ->
+                onSetNativeOtp = { _, _, _, _,_,_ ->
                    // no op
                 },
                 errorMessage = CheckoutDetailsHandler.checkoutDetails.errorMessage,

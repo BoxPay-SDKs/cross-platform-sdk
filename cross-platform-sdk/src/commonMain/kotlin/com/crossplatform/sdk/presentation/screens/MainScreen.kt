@@ -1434,7 +1434,9 @@ internal fun MainScreen(
                 viewModel.showNativeOtpBottomSheet.value = false
                 viewModel.nativeOtpPageExpired()
                 viewModel.isNativeOtpInvalid.value = false
-            }
+            },
+            issuerBankName = viewModel.cardIssuerDetails.value,
+            cardLast4 = viewModel.cardLast4.value
         )
     }
     if(showCancelModal.value) {

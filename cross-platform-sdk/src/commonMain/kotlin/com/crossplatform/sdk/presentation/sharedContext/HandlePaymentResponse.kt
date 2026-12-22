@@ -26,7 +26,7 @@ private const val CHECKOUT_MAX_ATTEMPTS_REACHED = "BE_1816"
 internal suspend fun handlePaymentResponse(
     response: ApiResponse<PaymentMethodPostResponse>,
     onRevolutPay: ((String, String) -> Unit)? = null,
-    onSetNativeOtp : ((Int, Int, String, String) -> Unit)? = null,
+    onSetNativeOtp : ((Int, Int, String, String, String, String) -> Unit)? = null,
     onSetPaymentUrl: ((String) -> Unit)? = null,
     onSetPaymentHtml: ((String) -> Unit)? = null,
     onNavigateToTimer: (() -> Unit)? = null,
@@ -81,6 +81,7 @@ internal suspend fun handlePaymentResponse(
                     }
 
                     handleActions(
+                        apiData = apiData,
                         actions = finalActions,
                         onRevolutPay = onRevolutPay,
                         onSetNativeOtp = onSetNativeOtp,
@@ -205,9 +206,10 @@ internal suspend fun handlePaymentResponse(
 }
 
 private fun handleActions(
+    apiData : PaymentMethodPostResponse,
     actions: List<PaymentActions>,
     onRevolutPay: ((String, String) -> Unit)?,
-    onSetNativeOtp: ((Int, Int, String, String) -> Unit)?,
+    onSetNativeOtp: ((Int, Int, String, String, String, String) -> Unit)?,
     onSetPaymentUrl: ((String) -> Unit)?,
     onSetPaymentHtml: ((String) -> Unit)?,
     onNavigateToTimer: (() -> Unit)?,
@@ -225,7 +227,9 @@ private fun handleActions(
             nativeOtpAction.minLength ?: 6,
             nativeOtpAction.maxLength ?: 6,
             triggerAction?.url ?: "",
-            triggerAction?.htmlPageString ?: ""
+            triggerAction?.htmlPageString ?: "",
+            apiData.paymentMethod.issuerTitle ?: "",
+            apiData.additionalData?.last4Digits ?: ""
         )
         return
     }

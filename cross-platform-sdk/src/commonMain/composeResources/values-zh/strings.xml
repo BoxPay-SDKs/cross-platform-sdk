@@ -146,6 +146,7 @@
     <string name="upi_timer_info">请在时间到期前打开您的 UPI 应用并确认付款</string>
     <string name="card_ending_with">尾号 **** %1$s 的卡片</string>
     <string name="native_otp_expired_desc">请重新开始会话以继续付款。</string>
+    <string name="card_ending_in">%1$s 尾号 %2$s</string>
 
     <!--    String resources with values-->
     <string name="duration_months_x">%1$s 个月 x</string>

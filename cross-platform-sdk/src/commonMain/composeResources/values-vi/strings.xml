@@ -146,6 +146,7 @@
     <string name="upi_timer_info">Hãy mở ứng dụng UPI và xác nhận thanh toán trước khi hết thời gian</string>
     <string name="card_ending_with">Thẻ có đuôi **** %1$s</string>
     <string name="native_otp_expired_desc">Vui lòng bắt đầu lại phiên để tiếp tục thanh toán.</string>
+    <string name="card_ending_in">%1$s có đuôi %2$s</string>
 
     <!--    String resources with values-->
     <string name="duration_months_x">%1$s tháng x</string>
