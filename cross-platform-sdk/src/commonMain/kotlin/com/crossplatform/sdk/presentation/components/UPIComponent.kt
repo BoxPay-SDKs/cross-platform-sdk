@@ -187,7 +187,6 @@ internal fun UPIComponent(
     // Opening the section also opens the UPI apps row, so it never looks closed while
     // its surcharge is applied. Closing it resets the inner choice (and stops QR polling).
     LaunchedEffect(isExpanded, installed.value) {
-        if (!isCollapsible) return@LaunchedEffect
         if (!isExpanded) {
             expandedUpiSection = UpiSection.NONE
             selectedIntent     = ""

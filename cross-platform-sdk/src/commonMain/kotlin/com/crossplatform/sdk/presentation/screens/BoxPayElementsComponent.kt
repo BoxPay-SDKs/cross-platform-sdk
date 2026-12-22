@@ -137,13 +137,6 @@ internal fun BoxPayElementsComponent(
 
                 onMethodSelected = { method ->
                     viewModel.removeQRFromView()
-                    if (method in setOf(
-                            PaymentMethodTab.BUYNOWPAYLATER,
-                            PaymentMethodTab.WALLET,
-                            PaymentMethodTab.NETBANKING
-                    )) {
-                        viewModel.loadBanksList(method.name)
-                    }
                     selectedMethod.value = method
                 },
 

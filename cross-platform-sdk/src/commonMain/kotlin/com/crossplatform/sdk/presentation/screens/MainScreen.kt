@@ -527,8 +527,9 @@ internal fun MainScreen(
                         address = buildAddressString(),
                         navigateToAddressScreen = {
                             viewModel.removeQRFromView()
-                            if (isAddressComponentClickable && shopperToken.value.isNullOrBlank()) onProceedAddressScreen(false)
-                            else onProceedSavedAddressScreen()
+                            if (shopperFlow.value.isShippingAddressEnabled && !shopperToken.value.isNullOrBlank())
+                                onProceedSavedAddressScreen()
+                            else if (isAddressComponentClickable) onProceedAddressScreen(false)
                         },
                         isEmailEditable = shopperFlow.value.isEmailEditable,
                         isPhoneEditable = shopperFlow.value.isPhoneEditable,
@@ -548,6 +549,7 @@ internal fun MainScreen(
                 }
 
                 if (isExpressCheckoutVisible) {
+                    val subTotalLabel = stringResource(Res.string.sub_total_info)
                     SectionTitle(stringResource(Res.string.express_checkout_title))
                     ExpressCheckout(
                         onClickRevolut = {
@@ -563,7 +565,10 @@ internal fun MainScreen(
                                 selectedMethod.value = "applepay"
                                 showUpdatedAmountBottomSheet.value = true
                             } else {
-                                startApplePay(baseAmount, emptyList())
+                                startApplePay(
+                                    baseAmount,
+                                    buildGooglePayLineItems(surchargeDetails.value, baseAmount, subTotalLabel, "applepay")
+                                )
                             }
                         },
                         onClickGooglePay = {
@@ -576,6 +581,7 @@ internal fun MainScreen(
                                     amount = baseAmount,
                                     currencyCode = currencyCode,
                                     countryCode = expressCheckoutCountryCode.value,
+                                    lineItems = buildGooglePayLineItems(surchargeDetails.value, baseAmount, subTotalLabel)
                                 )
                                 paymentHandler.launchGooglePay(
                                     request = expressCheckoutPaymentRequest!!,
@@ -1385,11 +1391,8 @@ internal fun MainScreen(
             },
             surchargeDetails = surchargeDetails.value,
             currencySymbol = currencyCode,
-            // express checkout must not inherit the open section's surcharge
-            amount = payableAmount(
-                amountBeforeSurcharge.value - discountAmount.value,
-                surchargeDetails.value, "", "", isTabletDevice()
-            ),
+            // The subtotal carries no surcharge: the sheet lists each one and adds them up
+            amount = amountBeforeSurcharge.value - discountAmount.value,
             ctaBorderRadius = ctaBorderRadius.value,
             buttonColor = buttonColor.value,
             buttonTextColor = buttonTextColor.value

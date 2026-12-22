@@ -75,6 +75,17 @@ class GooglePaySurchargeTest {
     }
 
     @Test
+    fun `surcharge for every method is its own line and not part of the subtotal`() {
+        val items = buildGooglePayLineItems(
+            listOf(surcharge("", 5.0, title = "Platform fee")),
+            totalAmount = 105.0,
+            subTotalLabel = "Subtotal"
+        )
+        assertEquals(listOf(100.0, 5.0), items.map { it.amount })
+        assertEquals("Platform fee", items[1].label)
+    }
+
+    @Test
     fun `network specific surcharges are excluded from line items`() {
         val items = buildGooglePayLineItems(
             listOf(surcharge("googlepay", 3.0, network = "visa")),

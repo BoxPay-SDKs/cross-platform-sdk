@@ -59,6 +59,10 @@ import com.crossplatform.sdk.domain.model.MainScreenModel
 import com.crossplatform.sdk.domain.model.PaymentMethodTab
 import com.crossplatform.sdk.domain.model.SelectedPaymentMethod
 import com.crossplatform.sdk.presentation.UiState
+import com.crossplatform.sdk.presentation.getDeviceDetails
+import com.crossplatform.sdk.presentation.getInstalledUpiApps
+import com.crossplatform.sdk.presentation.getPlatformContext
+import com.crossplatform.sdk.presentation.isTabletDevice
 import com.crossplatform.sdk.presentation.components.BankComponent
 import com.crossplatform.sdk.presentation.components.CardComponent
 import com.crossplatform.sdk.presentation.components.EditCardNickNameContent
@@ -292,6 +296,26 @@ private fun UpiTab(
     postUPIQrRequest       : (type: String) -> Unit,
 ) {
     val isOtm = upiMethodFlags.isUPIOtmCollectVisible
+
+    val isIos = getDeviceDetails().browser.equals("ios", true)
+    val context = getPlatformContext()
+    val hasUpiApps = remember { getInstalledUpiApps(context).isNotEmpty() }
+    val hasUpiOption = savedUpiList.isNotEmpty() ||
+            ((upiMethodFlags.isUPIIntentVisible || upiMethodFlags.isUPIOtmIntentVisible) && (hasUpiApps || !isIos)) ||
+            upiMethodFlags.isUPICollectVisible || upiMethodFlags.isUPIOtmCollectVisible ||
+            ((upiMethodFlags.isUPIQRVisible || upiMethodFlags.isUPIOtmQRVisible) && isTabletDevice())
+
+    if (!hasUpiOption) {
+        Column {
+            Text(
+                text = "No UPI payment option is available on this device.",
+                fontFamily = LocalSDKFonts.current.primary,
+                fontSize = 14.sp,
+            )
+            Footer()
+        }
+        return
+    }
 
     Column {
         UPIComponent(
@@ -796,6 +820,9 @@ private fun InstrumentListTab(
     isBoxPayProceedButtonVisible: Boolean
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Loaded by the tab itself, so it also works when this is the first or only method
+    LaunchedEffect(paymentType) { viewModel.loadBanksList(paymentType) }
 
     when (uiState) {
         is UiState.Error -> {

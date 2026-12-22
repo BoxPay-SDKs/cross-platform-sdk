@@ -372,16 +372,28 @@ internal fun canRecalculateAmount(
     isPaid: Boolean
 ): Boolean = !isLoading && !isSwipeSheetOpen && !isPaid
 
+/**
+ * The surcharges listed on their own for express checkout: the ones for every method
+ * (no "applicableOn") and the ones for [method].
+ */
+internal fun expressSurcharges(
+    surcharges: List<SurchargeModel>,
+    method: String
+): List<SurchargeModel> {
+    val methods = surchargeApplicableOn(method)
+    return surcharges.filter {
+        val applicable = it.applicableOn.lowercase().trim()
+        (applicable.isEmpty() || applicable in methods) && it.network.isBlank()
+    }
+}
+
 internal fun buildGooglePayLineItems(
     surcharges: List<SurchargeModel>,
     totalAmount: Double,
     subTotalLabel: String,
     method: String = "googlepay"
 ): List<ExpressCheckoutLineItem> {
-    val methods = surchargeApplicableOn(method)
-    val applied = surcharges.filter {
-        it.applicableOn.lowercase().trim() in methods && it.network.isBlank()
-    }
+    val applied = expressSurcharges(surcharges, method)
     if (applied.isEmpty()) return emptyList()
     val subTotal = totalAmount - applied.sumOf { it.amount }
     return listOf(ExpressCheckoutLineItem(label = subTotalLabel, amount = subTotal, isSubtotal = true)) +
