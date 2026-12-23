@@ -37,6 +37,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -84,7 +87,8 @@ internal fun SwipeToPayComponent(
     toShowAddress: Boolean,
     toShowPersonal: Boolean,
     logoUrl: String,
-    surchargeFee: Double? = null
+    surchargeFee: Double? = null,
+    onClose: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -99,10 +103,25 @@ internal fun SwipeToPayComponent(
                 .background(LocalSDKColors.current.background)
                 .padding(horizontal = 16.dp)
         ) {
+            // ── Close button ────────────────────────────────────────────
+            Box(
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .padding(top = 8.dp)
+                    .size(32.dp)
+                    .clickable(onClickLabel = "Close", role = Role.Button) { onClose() }
+                    .semantics { contentDescription = "Close" },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "✕",
+                    color = LocalSDKColors.current.textSecondary,
+                    fontSize = 18.sp
+                )
+            }
+
             // ── Address / Personal Details section ──────────────────────
             if (toShowAddress) {
-                Spacer(Modifier.height(16.dp))
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,

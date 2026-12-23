@@ -532,6 +532,9 @@ internal fun AppNavHost(
                         isFullNameEditable ||
                         isEmailEditable ||
                         isPhoneEditable,
+                onClose = {
+                    showSwipeToPay = false
+                },
                 onClickMoreOptions = {
                     // Replace swipe screen with full MainScreen in the same sheet
                     showSwipeToPay = false
@@ -560,7 +563,12 @@ internal fun AppNavHost(
                 },
                 onClickChangeAddress = {
                     showSwipeToPay = false
-                    navController.navigate(Routes.SavedAddressScreen.route)
+                    // Saved addresses are only offered when Checkout Settings asks for an address
+                    val hasShopperToken = !CheckoutDetailsHandler.checkoutDetails.shopperToken.isNullOrBlank()
+                    navController.navigate(
+                        if (isShippingAddressEnabled && hasShopperToken) Routes.SavedAddressScreen.route
+                        else "${Routes.AddressScreen.route}/false"
+                    )
                 }
             )
         }

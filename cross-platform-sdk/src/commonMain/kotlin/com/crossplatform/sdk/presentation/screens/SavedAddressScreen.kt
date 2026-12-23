@@ -149,9 +149,6 @@ internal fun SavedAddressScreen(
                 item {
                     Footer()
                 }
-                item {
-                    Footer()
-                }
             }
         }
     }

@@ -145,6 +145,7 @@ internal class FakeOtherPaymentMethodRepo : OtherPaymentMethodRepo {
     var initiateEMIPaymentResult: ApiResponse<PaymentMethodPostResponse> = ApiResponse.Loading
 
     var lastGetPaymentMethodsAmount: Double? = null
+    var beforePaymentMethodsReturns: (suspend () -> Unit)? = null   // lets a test delay a reply
     var lastGetPaymentMethodsOfferId: String? = null
     var lastInitiateEMIPaymentDuration: Int? = null
     var lastInstrumentDetails: String? = null
@@ -155,7 +156,9 @@ internal class FakeOtherPaymentMethodRepo : OtherPaymentMethodRepo {
     override suspend fun getPaymentMethods(amount: Double?, offerId: String?): ApiResponse<List<PaymentMethod>> {
         lastGetPaymentMethodsAmount = amount
         lastGetPaymentMethodsOfferId = offerId
-        return getPaymentMethodsResult
+        val result = getPaymentMethodsResult
+        beforePaymentMethodsReturns?.invoke()
+        return result
     }
 
     override suspend fun initiatePayment(

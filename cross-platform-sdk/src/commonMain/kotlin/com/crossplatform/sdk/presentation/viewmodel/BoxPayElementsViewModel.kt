@@ -92,8 +92,9 @@ internal class BoxPayElementsViewModel (
     val qrTimer = mutableStateOf(0)
     val qrImage = mutableStateOf("")
 
-    val url = mutableStateOf<String?>(null)
-    val htmlString = mutableStateOf<String?>(null)
+    // Same state as the web view reads, so every payment method reaches it
+    val url = setWebViewUrl
+    val htmlString = setWebViewHtml
 
     private val _cardDetails = MutableStateFlow<UiState<FetchCardDetails>>(UiState.Loading)
 
@@ -694,6 +695,11 @@ internal class BoxPayElementsViewModel (
     fun setWebViewScreen(boolean: Boolean) {
         showWebViewScreen.value = boolean
         CheckoutDetailsHandler.setIsWebViewVisible(boolean)
+        if (!boolean) {
+            // The next payment must not reopen this page
+            setWebViewUrl.value = ""
+            setWebViewHtml.value = ""
+        }
     }
 
     fun onClickDeleteSavedCard(id : String) {
@@ -790,7 +796,7 @@ internal class BoxPayElementsViewModel (
 
     fun onWebViewDismissed() {
         // Stop any webview-related polling or pending state
-        CheckoutDetailsHandler.setIsWebViewVisible(false)
+        setWebViewScreen(false)
     }
 
     fun submitOtp(otp : String,isTestEnv: Boolean) {
@@ -1152,8 +1158,15 @@ internal class BoxPayElementsViewModel (
         return "$year-$month"            // "2030-05"
     }
 
+    private var banksListJob: Job? = null
+
     fun loadBanksList(type : String) {
-        viewModelScope.launch {
+        // The three list tabs share this state: drop the previous tab's request and list
+        banksListJob?.cancel()
+        _uiState.value = UiState.Loading
+        allBanks.value = emptyList()
+        netBankingSearchQuery.value = ""
+        banksListJob = viewModelScope.launch {
             val checkoutDetails = CheckoutDetailsHandler.checkoutDetails
             _uiState.value = when (val response = otherPaymentMethodRepo.getPaymentMethods(
                 amount = if (checkoutDetails.appliedOfferId.isNullOrBlank()) checkoutDetails.amount else null,

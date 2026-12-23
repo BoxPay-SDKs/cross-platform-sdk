@@ -253,4 +253,6 @@
     <string name="nickname_looks_like_card">Biệt danh không được giống số thẻ</string>
     <string name="apple_pay_unavailable_header">Apple Pay không khả dụng</string>
     <string name="apple_pay_unavailable_desc">Không thể mở Apple Pay. Vui lòng chọn phương thức thanh toán khác.</string>
+    <string name="upi_unavailable_info">Không có tùy chọn thanh toán UPI nào trên thiết bị này.</string>
+    <string name="close_button_label">Đóng</string>
 </resources>

@@ -253,4 +253,6 @@
     <string name="nickname_looks_like_card">Le surnom ne peut pas ressembler à un numéro de carte</string>
     <string name="apple_pay_unavailable_header">Apple Pay indisponible</string>
     <string name="apple_pay_unavailable_desc">Impossible d’ouvrir Apple Pay. Veuillez choisir un autre moyen de paiement.</string>
+    <string name="upi_unavailable_info">Aucune option de paiement UPI n’est disponible sur cet appareil.</string>
+    <string name="close_button_label">Fermer</string>
 </resources>

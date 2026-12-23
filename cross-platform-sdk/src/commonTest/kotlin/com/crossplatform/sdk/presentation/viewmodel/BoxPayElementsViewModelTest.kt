@@ -398,4 +398,69 @@ class BoxPayElementsViewModelTest {
         assertEquals(listOf("Old name", "Other card"), viewModel.recommendedList.value.map { it.displayName })
         assertEquals(false, viewModel.isBoxPayAnimationLoading.value)
     }
+
+    // ── loadBanksList: Loading is always cleared ──────────────────────────
+
+    private val oneWallet = listOf(PaymentMethod(id = "w1", type = "Wallet", brand = "Wallet", title = "Wallet One"))
+
+    @Test
+    fun `loadBanksList clears Loading on success`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        otherPaymentMethodRepo.getPaymentMethodsResult = ApiResponse.Success(oneWallet, responseCode = 200)
+        otherPaymentMethodRepo.beforePaymentMethodsReturns = { gate.await() }
+
+        viewModel.loadBanksList("Wallet")
+        assertIs<UiState.Loading>(viewModel.uiState.value)
+        gate.complete(Unit)
+
+        assertIs<UiState.Success<*>>(viewModel.uiState.value)
+    }
+
+    @Test
+    fun `loadBanksList clears Loading on failure`() = runTest {
+        otherPaymentMethodRepo.getPaymentMethodsResult = ApiResponse.Error(message = "boom")
+
+        viewModel.loadBanksList("Wallet")
+
+        assertIs<UiState.Error>(viewModel.uiState.value)
+    }
+
+    @Test
+    fun `a replaced loadBanksList request does not leave Loading or overwrite the newer result`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        otherPaymentMethodRepo.getPaymentMethodsResult = ApiResponse.Error(message = "stale")
+        otherPaymentMethodRepo.beforePaymentMethodsReturns = { gate.await() }
+        viewModel.loadBanksList("NetBanking")
+
+        otherPaymentMethodRepo.beforePaymentMethodsReturns = null
+        otherPaymentMethodRepo.getPaymentMethodsResult = ApiResponse.Success(oneWallet, responseCode = 200)
+        viewModel.loadBanksList("Wallet")
+        gate.complete(Unit)
+
+        assertIs<UiState.Success<*>>(viewModel.uiState.value)
+    }
+
+    // ── web view state ────────────────────────────────────────────────────
+
+    @Test
+    fun `the url and html written by card flows are what the web view reads`() {
+        viewModel.url.value = "https://bank.example.com/3ds"
+        viewModel.htmlString.value = "<html>3DS</html>"
+
+        assertEquals("https://bank.example.com/3ds", viewModel.setWebViewUrl.value)
+        assertEquals("<html>3DS</html>", viewModel.setWebViewHtml.value)
+    }
+
+    @Test
+    fun `opening the web view keeps the page and dismissing it clears the page`() {
+        viewModel.url.value = "https://bank.example.com/3ds"
+        viewModel.setWebViewScreen(true)
+        assertEquals("https://bank.example.com/3ds", viewModel.setWebViewUrl.value)
+
+        viewModel.onWebViewDismissed()
+
+        assertFalse(viewModel.showWebViewScreen.value)
+        assertEquals("", viewModel.setWebViewUrl.value)
+        assertEquals("", viewModel.setWebViewHtml.value)
+    }
 }

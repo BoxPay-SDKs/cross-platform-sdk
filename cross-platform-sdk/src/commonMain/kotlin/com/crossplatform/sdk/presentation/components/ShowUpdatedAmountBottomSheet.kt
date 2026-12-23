@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
 import com.crossplatform.sdk.domain.model.SurchargeModel
 import com.crossplatform.sdk.presentation.formatAmount
-import com.crossplatform.sdk.presentation.surchargeApplicableOn
+import com.crossplatform.sdk.presentation.expressSurcharges
 import com.crossplatform.sdk.presentation.theme.LocalSDKColors
 import com.crossplatform.sdk.presentation.theme.LocalSDKFonts
 import com.crossplatform.sdk.presentation.toComposeColor
@@ -64,10 +64,7 @@ internal fun ShowUpdateAmountBottomSheet(
     }
 
     LaunchedEffect(selectedMethod) {
-        filteredSurcharges.value = surchargeDetails.filter { item ->
-            val applicable = item.applicableOn.lowercase().trim()
-            applicable in surchargeApplicableOn(selectedMethod) && item.network.isBlank()
-        }
+        filteredSurcharges.value = expressSurcharges(surchargeDetails, selectedMethod)
 
 
         amountAfterSurcharge.value = filteredSurcharges.value.sumOf { it.amount } + amount
