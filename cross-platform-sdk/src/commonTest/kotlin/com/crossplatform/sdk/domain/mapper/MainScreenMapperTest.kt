@@ -360,7 +360,7 @@ class MainScreenMapperTest {
         shopperLastName: String? = null,
         shopperEmail: String? = null,
         enabledFields: List<EnabledFields> = emptyList(),
-        order: com.crossplatform.sdk.data.model.OrderDetails? = null,
+        order: OrderDetails? = null,
         status: String = "NOACTION",
         paymentAttemptsExhausted: Boolean? = null,
         orderId: String? = null,
