@@ -304,6 +304,44 @@ class MainScreenMapperTest {
         assertEquals("GB", model.applePayAdditionData?.countryCode)
     }
 
+    // ── Affirm ───────────────────────────────────────────────────────────────
+
+    @Test
+    fun `Affirm with a public key is an express button and not a BNPL entry on its own`() {
+        val model = affirmModel(""","additionalData":{"publicApiKey":"pk_test"}""")
+
+        assertTrue(model.methodFlags.isAffirmPayVisible)
+        assertEquals(false, model.methodFlags.isBNPLVisible)
+        assertEquals("pk_test", model.affirmPublicKey)
+    }
+
+    @Test
+    fun `Affirm without a public key falls back to BNPL`() {
+        listOf(
+            "",
+            ""","additionalData":{}""",
+            ""","additionalData":{"publicApiKey":""}""",
+            ""","additionalData":{"publicApiKey":"   "}""",
+        ).forEach { additionalData ->
+            val model = affirmModel(additionalData)
+
+            assertEquals(false, model.methodFlags.isAffirmPayVisible, additionalData)
+            assertTrue(model.methodFlags.isBNPLVisible, additionalData)
+        }
+    }
+
+    private fun affirmModel(additionalData: String) = sessionDetails().copy(
+        configs = Configs(
+            paymentMethods = listOf(
+                Json.decodeFromString(
+                    PaymentMethod.serializer(),
+                    """{"id":"1","type":"BuyNowPayLater","brand":"Affirm"$additionalData}"""
+                )
+            ),
+            enabledFields = emptyList()
+        )
+    ).toUiModel()
+
     private fun order(vararg itemNames: String?) = OrderDetails(
         items = itemNames.map { OrderItem(itemName = it, quantity = 1) }
     )
