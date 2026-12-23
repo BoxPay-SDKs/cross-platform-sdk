@@ -88,7 +88,7 @@ internal fun SwipeToPayComponent(
     toShowPersonal: Boolean,
     logoUrl: String,
     surchargeFee: Double? = null,
-    onClose: () -> Unit = {}
+    onClose: () -> Unit
 ) {
     Card(
         modifier = Modifier

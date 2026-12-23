@@ -252,4 +252,6 @@
     <string name="nickname_looks_like_card">புனைப்பெயர் கார்டு எண்ணைப் போல இருக்கக் கூடாது</string>
     <string name="apple_pay_unavailable_header">Apple Pay கிடைக்கவில்லை</string>
     <string name="apple_pay_unavailable_desc">Apple Pay-ஐத் திறக்க முடியவில்லை. வேறு கட்டண முறையைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="upi_unavailable_info">இந்தச் சாதனத்தில் UPI கட்டண விருப்பம் எதுவும் இல்லை.</string>
+    <string name="close_button_label">மூடு</string>
 </resources>

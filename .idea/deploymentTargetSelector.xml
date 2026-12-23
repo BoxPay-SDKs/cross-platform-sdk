@@ -7,10 +7,10 @@
       </SelectionState>
       <SelectionState runConfigName="androidkmpapp">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-08-11T07:06:52.597029Z">
+        <DropdownSelection timestamp="2026-12-22T10:18:06.234204Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="LocalEmulator" identifier="path=/Users/ishikabansal/.android/avd/Pixel_9_Pro_Fold.avd" />
+              <DeviceId pluginId="PhysicalDevice" identifier="serial=JVY9T84DTKV4L7IV" />
             </handle>
           </Target>
         </DropdownSelection>

@@ -94,4 +94,29 @@ class GooglePaySurchargeTest {
         )
         assertTrue(items.isEmpty())
     }
+
+    // The GBP 8 case: a surcharge with applicableOn = "" is already in the checkout total
+    @Test
+    fun `global surcharge is counted once when the total already includes it`() {
+        val surcharges = listOf(surcharge("", 8.0, title = "Surcharge"))
+        val total = payableAmount(100.0, surcharges, "", "", false)
+
+        val items = buildGooglePayLineItems(surcharges, total, subTotalLabel = "Subtotal")
+
+        assertEquals(108.0, total)
+        assertEquals(listOf(100.0, 8.0), items.map { it.amount })
+        assertEquals(total, items.sumOf { it.amount })
+    }
+
+    @Test
+    fun `confirmation sheet total is subtotal plus each surcharge once`() {
+        val surcharges = listOf(surcharge("", 8.0), surcharge("googlepay", 2.0))
+        val subtotal = 100.0   // the sheet is given the amount without any surcharge
+
+        val total = subtotal + expressSurcharges(surcharges, "googlepay").sumOf { it.amount }
+        val items = buildGooglePayLineItems(surcharges, total, subTotalLabel = "Subtotal")
+
+        assertEquals(110.0, total)
+        assertEquals(listOf(100.0, 8.0, 2.0), items.map { it.amount })
+    }
 }

@@ -74,6 +74,7 @@ import com.crossplatform.sdk.presentation.theme.LocalSDKColors
 import com.crossplatform.sdk.presentation.theme.LocalSDKFonts
 import com.crossplatform.sdk.presentation.viewmodel.BoxPayElementsViewModel
 import crossplatformsdk.cross_platform_sdk.generated.resources.Res
+import crossplatformsdk.cross_platform_sdk.generated.resources.upi_unavailable_info
 import crossplatformsdk.cross_platform_sdk.generated.resources.confirm_to_delete_card_header
 import crossplatformsdk.cross_platform_sdk.generated.resources.no_cta
 import crossplatformsdk.cross_platform_sdk.generated.resources.yes_cta
@@ -299,7 +300,7 @@ private fun UpiTab(
 
     val isIos = getDeviceDetails().browser.equals("ios", true)
     val context = getPlatformContext()
-    val hasUpiApps = remember { getInstalledUpiApps(context).isNotEmpty() }
+    val hasUpiApps = remember(context) { getInstalledUpiApps(context).isNotEmpty() }
     val hasUpiOption = savedUpiList.isNotEmpty() ||
             ((upiMethodFlags.isUPIIntentVisible || upiMethodFlags.isUPIOtmIntentVisible) && (hasUpiApps || !isIos)) ||
             upiMethodFlags.isUPICollectVisible || upiMethodFlags.isUPIOtmCollectVisible ||
@@ -308,7 +309,7 @@ private fun UpiTab(
     if (!hasUpiOption) {
         Column {
             Text(
-                text = "No UPI payment option is available on this device.",
+                text = stringResource(Res.string.upi_unavailable_info),
                 fontFamily = LocalSDKFonts.current.primary,
                 fontSize = 14.sp,
             )

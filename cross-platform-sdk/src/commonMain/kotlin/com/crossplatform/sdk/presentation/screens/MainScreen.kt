@@ -595,7 +595,11 @@ internal fun MainScreen(
                                                 CheckoutDetailsHandler.setSessionFailed()
                                             }
                                             is ExpressCheckoutPaymentResult.Success -> {
-                                                viewModel.onProceedGooglePay(result.googleToken ?: "", surchargeList = null)
+                                                viewModel.onProceedGooglePay(
+                                                    result.googleToken ?: "",
+                                                    // Send the codes for the surcharge lines the sheet showed
+                                                    surchargeList = viewModel.resolveSurchargeList("googlepay")
+                                                )
                                             }
                                         }
                                     }

@@ -86,8 +86,24 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 
 internal val upiRegex = Regex("^[a-zA-Z0-9.\\-_]{2,256}@[a-zA-Z]{3,64}$")
 
-private enum class UpiSection {
+internal enum class UpiSection {
     NONE, INTENT, COLLECT, QR
+}
+
+/**
+ * The inner UPI section after the whole UPI section is opened or closed, or the installed apps
+ * arrive. Closing resets it; opening shows the apps row unless a saved UPI is already selected.
+ */
+internal fun upiSectionFor(
+    current: UpiSection,
+    isExpanded: Boolean,
+    selectedId: String,
+    isIntentEnabled: Boolean,
+    canShowApps: Boolean
+): UpiSection = when {
+    !isExpanded -> UpiSection.NONE
+    current == UpiSection.NONE && selectedId.isBlank() && isIntentEnabled && canShowApps -> UpiSection.INTENT
+    else -> current
 }
 
 @OptIn(ExperimentalEncodingApi::class)
@@ -188,15 +204,16 @@ internal fun UPIComponent(
     // its surcharge is applied. Closing it resets the inner choice (and stops QR polling).
     LaunchedEffect(isExpanded, installed.value) {
         if (!isExpanded) {
-            expandedUpiSection = UpiSection.NONE
             selectedIntent     = ""
             upiCollectError    = false
-        } else if (expandedUpiSection == UpiSection.NONE && selectedId.isBlank() &&
-            (methodFlags.isUPIIntentVisible || methodFlags.isUPIOtmIntentVisible) &&
-            (installed.value.isNotEmpty() || !isIosDevice)
-        ) {
-            expandedUpiSection = UpiSection.INTENT
         }
+        expandedUpiSection = upiSectionFor(
+            current         = expandedUpiSection,
+            isExpanded      = isExpanded,
+            selectedId      = selectedId,
+            isIntentEnabled = methodFlags.isUPIIntentVisible || methodFlags.isUPIOtmIntentVisible,
+            canShowApps     = installed.value.isNotEmpty() || !isIosDevice
+        )
     }
 
     LaunchedEffect(isExpanded, expandedUpiSection) {

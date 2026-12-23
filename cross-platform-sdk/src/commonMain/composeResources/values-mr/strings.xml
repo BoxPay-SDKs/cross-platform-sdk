@@ -252,4 +252,6 @@
     <string name="nickname_looks_like_card">टोपणनाव कार्ड क्रमांकासारखे दिसू नये</string>
     <string name="apple_pay_unavailable_header">Apple Pay उपलब्ध नाही</string>
     <string name="apple_pay_unavailable_desc">Apple Pay उघडता आले नाही. कृपया दुसरी पेमेंट पद्धत निवडा.</string>
+    <string name="upi_unavailable_info">या डिव्हाइसवर कोणताही UPI पेमेंट पर्याय उपलब्ध नाही.</string>
+    <string name="close_button_label">बंद करा</string>
 </resources>
