@@ -1,5 +1,10 @@
 package com.crossplatform.sdk.presentation.screens
 
+import crossplatformsdk.cross_platform_sdk.generated.resources.order_total_label
+import crossplatformsdk.cross_platform_sdk.generated.resources.item_label
+import crossplatformsdk.cross_platform_sdk.generated.resources.total_label
+import com.crossplatform.sdk.presentation.applePayConfig
+import com.crossplatform.sdk.presentation.googlePayConfig
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -18,11 +23,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
 import com.crossplatform.sdk.domain.handler.AffirmCheckoutItem
 import com.crossplatform.sdk.domain.handler.AffirmExpressCheckoutConfig
-import com.crossplatform.sdk.domain.handler.ApplePayExpressCheckoutConfig
 import com.crossplatform.sdk.domain.handler.ExpressCheckoutLineItem
 import com.crossplatform.sdk.domain.handler.ExpressCheckoutPaymentRequest
 import com.crossplatform.sdk.domain.handler.ExpressCheckoutPaymentResult
-import com.crossplatform.sdk.domain.handler.GooglePayExpressCheckoutConfig
 import com.crossplatform.sdk.domain.handler.RevolutPayExpressCheckoutConfig
 import com.crossplatform.sdk.domain.handler.handleApplePayResult
 import com.crossplatform.sdk.domain.model.MainScreenModel
@@ -84,42 +87,34 @@ internal fun ElementsExpressCheckout(
     // Method waiting for the shopper to accept its surcharge
     var surchargeMethod by remember { mutableStateOf("") }
     var isApplePayUnavailable by remember { mutableStateOf(false) }
+    val isTablet = isTabletDevice()
 
     // Before any method-specific surcharge
     val baseAmount = payableAmount(
-        amountBeforeSurcharge - discountAmount, surchargeDetails, "", "", isTabletDevice()
+        amountBeforeSurcharge - discountAmount, surchargeDetails, "", "", isTablet
     )
 
-    val googleConfig = GooglePayExpressCheckoutConfig(
-        gateway = response.googlePayAdditionData?.gateway ?: "",
-        merchantName = response.googlePayAdditionData?.merchantName ?: "",
-        siteReference = response.googlePayAdditionData?.siteReference ?: "",
-        merchantId = response.googlePayAdditionData?.merchantId ?: "",
-        allowedPaymentMethods = response.googlePayAdditionData?.allowedPaymentMethods ?: emptyList()
-    )
+    val googleConfig = response.googlePayConfig()
+    val applePayConfig = response.applePayConfig()
 
-    val applePayConfig = ApplePayExpressCheckoutConfig(
-        gateway = response.applePayAdditionData?.gateway ?: "",
-        merchantName = response.applePayAdditionData?.merchantName ?: "",
-        siteReference = response.applePayAdditionData?.siteReference ?: "",
-        merchantCapabilities = response.applePayAdditionData?.merchantCapabilities ?: emptyList(),
-        supportedNetworks = response.applePayAdditionData?.supportedNetworks ?: emptyList(),
-        merchantIdentifier = response.applePayAdditionData?.merchantIdentifier,
-        countryCode = response.applePayAdditionData?.countryCode
-    )
+    // One flag for the amount shown and the surcharge codes sent
+    val subTotalLabel = stringResource(Res.string.sub_total_info)
+    val totalFallback = stringResource(Res.string.total_label)
+    val itemFallback = stringResource(Res.string.item_label)
+    val orderTotalLabel = stringResource(Res.string.order_total_label)
 
     fun affirmConfig() = AffirmExpressCheckoutConfig(
         publicKey = response.affirmPublicKey ?: "",
         merchantName = merchantName,
         items = response.orderDetails?.items?.takeIf { it.isNotEmpty() }?.map { item ->
             AffirmCheckoutItem(
-                name = item.imageTitle ?: "Item",
+                name = item.imageTitle ?: itemFallback,
                 sku = item.imageTitle ?: "",
                 unitPrice = item.amount ?: 0.0,
                 quantity = item.imageQty ?: 1
             )
         } ?: listOf(
-            AffirmCheckoutItem(name = "Order total", sku = "order-total", unitPrice = baseAmount, quantity = 1)
+            AffirmCheckoutItem(name = orderTotalLabel, sku = "order-total", unitPrice = baseAmount, quantity = 1)
         ),
         shippingAmount = response.orderDetails?.shippingAmount ?: 0.0,
         taxAmount = response.orderDetails?.taxAmount ?: 0.0,
@@ -133,7 +128,7 @@ internal fun ElementsExpressCheckout(
             currencyCode = currencyCode,
             countryCode = response.countryCode,
             lineItems = lineItems,
-            totalLabel = merchantName.ifBlank { "Total" }
+            totalLabel = merchantName.ifBlank { totalFallback }
         )
 
     // The sheet was closed or the wallet failed before BoxPay was called
@@ -144,7 +139,7 @@ internal fun ElementsExpressCheckout(
     }
 
     fun startGooglePay(amount: Double, lineItems: List<ExpressCheckoutLineItem>) {
-        val surchargeList = viewModel.resolveExpressSurchargeList("googlepay")
+        val surchargeList = viewModel.resolveExpressSurchargeList("googlepay", isTablet)
         viewModel.isBoxPayAnimationLoading.value = true
         paymentHandler.launchGooglePay(request(amount, lineItems), googleConfig) { result ->
             when (result) {
@@ -158,7 +153,7 @@ internal fun ElementsExpressCheckout(
     }
 
     fun startApplePay(amount: Double, lineItems: List<ExpressCheckoutLineItem>) {
-        val surchargeList = viewModel.resolveExpressSurchargeList("applepay")
+        val surchargeList = viewModel.resolveExpressSurchargeList("applepay", isTablet)
         viewModel.isBoxPayAnimationLoading.value = true
         paymentHandler.launchApplePay(request(amount, lineItems), applePayConfig) { result ->
             handleApplePayResult(
@@ -180,12 +175,12 @@ internal fun ElementsExpressCheckout(
             "wallet/revolutpay",
             "wallet",
             CheckoutDetailsHandler.checkoutDetails.token,
-            viewModel.resolveExpressSurchargeList("revolutpay")
+            viewModel.resolveExpressSurchargeList("revolutpay", isTablet)
         )
     }
 
     fun startAffirm(amount: Double) {
-        val surchargeList = viewModel.resolveExpressSurchargeList("affirm")
+        val surchargeList = viewModel.resolveExpressSurchargeList("affirm", isTablet)
         viewModel.isBoxPayAnimationLoading.value = true
         paymentHandler.launchAffirm(request(amount), affirmConfig(), isTestEnv) { result ->
             when (result) {
@@ -263,8 +258,12 @@ internal fun ElementsExpressCheckout(
                 showGooglePay = isGooglePay,
                 showRevolutPay = isRevolutPay,
                 showAffirm = isAffirm,
-                onClickApplePay = { onClick("applepay") { startApplePay(baseAmount, emptyList()) } },
-                onClickGooglePay = { onClick("googlepay") { startGooglePay(baseAmount, emptyList()) } },
+                onClickApplePay = { onClick("applepay") {
+                    startApplePay(baseAmount, buildGooglePayLineItems(surchargeDetails, baseAmount, subTotalLabel, "applepay"))
+                } },
+                onClickGooglePay = { onClick("googlepay") {
+                    startGooglePay(baseAmount, buildGooglePayLineItems(surchargeDetails, baseAmount, subTotalLabel, "googlepay"))
+                } },
                 onClickRevolut = { onClick("revolutpay") { startRevolutPay() } },
                 onClickAffirm = { onClick("affirm") { startAffirm(baseAmount) } },
                 config = googleConfig,
@@ -276,7 +275,6 @@ internal fun ElementsExpressCheckout(
     }
 
     if (surchargeMethod.isNotEmpty()) {
-        val subTotalLabel = stringResource(Res.string.sub_total_info)
         ShowUpdateAmountBottomSheet(
             selectedMethod = surchargeMethod,
             onClickProceed = { total ->
@@ -295,7 +293,8 @@ internal fun ElementsExpressCheckout(
             onClick = { surchargeMethod = "" },
             surchargeDetails = surchargeDetails,
             currencySymbol = currencyCode,
-            amount = baseAmount,
+            // The sheet lists every surcharge itself, so it starts from the amount without any
+            amount = amountBeforeSurcharge - discountAmount,
             ctaBorderRadius = ctaBorderRadius,
             buttonColor = buttonColor,
             buttonTextColor = buttonTextColor

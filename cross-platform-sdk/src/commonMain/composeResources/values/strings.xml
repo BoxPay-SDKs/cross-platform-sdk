@@ -267,4 +267,10 @@
     <string name="method_not_enabled_for_token">%1$s is not enabled for this checkout token</string>
     <string name="method_not_available_on_device">%1$s is not available on this device</string>
     <string name="no_selected_method_for_token">None of the selected payment methods is available for this checkout token</string>
+    <string name="total_label">Total</string>
+    <string name="item_label">Item</string>
+    <string name="order_total_label">Order total</string>
+    <string name="something_went_wrong">Something went wrong. Please try again.</string>
+    <string name="apple_pay_unavailable_header">Apple Pay unavailable</string>
+    <string name="apple_pay_unavailable_desc">Apple Pay could not be opened. Please choose another payment method.</string>
 </resources>

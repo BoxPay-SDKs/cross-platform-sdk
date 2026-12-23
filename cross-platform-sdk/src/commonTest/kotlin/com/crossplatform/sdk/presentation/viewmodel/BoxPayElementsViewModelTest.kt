@@ -105,7 +105,7 @@ class BoxPayElementsViewModelTest {
 
         viewModel.postCardRequest(isSICheckBoxClicked = false, surcharge = null)
 
-        assertEquals("<html>3DS</html>", viewModel.htmlString.value)
+        assertEquals("<html>3DS</html>", viewModel.setWebViewHtml.value)
         assertTrue(viewModel.showWebViewScreen.value)
     }
 

@@ -251,6 +251,13 @@
     <string name="edit_card_nickname_error">उपनाम अपडेट नहीं हो सका। कृपया फिर से प्रयास करें।</string>
     <string name="nickname_invalid_chars">केवल अक्षर, अंक, स्पेस और . _ \' - का उपयोग करें</string>
     <string name="nickname_looks_like_card">उपनाम कार्ड नंबर जैसा नहीं हो सकता</string>
+    <string name="method_not_enabled_for_token">इस चेकआउट टोकन के लिए %1$s सक्षम नहीं है</string>
+    <string name="method_not_available_on_device">इस डिवाइस पर %1$s उपलब्ध नहीं है</string>
+    <string name="no_selected_method_for_token">चुने गए भुगतान तरीकों में से कोई भी इस चेकआउट टोकन के लिए उपलब्ध नहीं है</string>
+    <string name="total_label">कुल</string>
+    <string name="item_label">आइटम</string>
+    <string name="order_total_label">ऑर्डर का कुल योग</string>
+    <string name="something_went_wrong">कुछ गलत हो गया। कृपया फिर से कोशिश करें।</string>
     <string name="apple_pay_unavailable_header">Apple Pay उपलब्ध नहीं है</string>
     <string name="apple_pay_unavailable_desc">Apple Pay नहीं खुल सका। कृपया कोई दूसरा भुगतान तरीका चुनें।</string>
     <string name="upi_unavailable_info">इस डिवाइस पर कोई UPI भुगतान विकल्प उपलब्ध नहीं है।</string>

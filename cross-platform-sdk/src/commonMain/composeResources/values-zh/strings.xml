@@ -251,6 +251,13 @@
     <string name="edit_card_nickname_error">无法更新昵称，请重试。</string>
     <string name="nickname_invalid_chars">仅可使用字母、数字、空格以及 . _ \' -</string>
     <string name="nickname_looks_like_card">昵称不能与卡号相似</string>
+    <string name="method_not_enabled_for_token">此结账令牌未启用 %1$s</string>
+    <string name="method_not_available_on_device">此设备上无法使用 %1$s</string>
+    <string name="no_selected_method_for_token">所选支付方式均不适用于此结账令牌</string>
+    <string name="total_label">总计</string>
+    <string name="item_label">商品</string>
+    <string name="order_total_label">订单总额</string>
+    <string name="something_went_wrong">出了点问题，请重试。</string>
     <string name="apple_pay_unavailable_header">Apple Pay 无法使用</string>
     <string name="apple_pay_unavailable_desc">无法打开 Apple Pay。请选择其他支付方式。</string>
     <string name="upi_unavailable_info">此设备上没有可用的 UPI 支付方式。</string>

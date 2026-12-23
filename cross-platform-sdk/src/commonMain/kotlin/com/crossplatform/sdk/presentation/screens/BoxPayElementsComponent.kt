@@ -1,5 +1,7 @@
 package com.crossplatform.sdk.presentation.screens
 
+import crossplatformsdk.cross_platform_sdk.generated.resources.something_went_wrong
+import com.crossplatform.sdk.domain.model.visibleTabs
 import crossplatformsdk.cross_platform_sdk.generated.resources.no_selected_method_for_token
 import crossplatformsdk.cross_platform_sdk.generated.resources.Res
 import org.jetbrains.compose.resources.stringResource
@@ -99,12 +101,8 @@ internal fun BoxPayElementsComponent(
     val upiTimerSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val session = (screenState as? UiState.Success<MainScreenModel>)?.data
-    // A lone method stays and says why it cannot be used; among several, unusable ones are hidden
-    val tabs = when {
-        session == null -> emptyList()
-        requested.size == 1 -> requested
-        else -> requested.filter { session.offers(it) && it !in viewModel.unavailableButtons.value }
-    }
+    val tabs = if (session == null) emptyList()
+    else visibleTabs(requested, { session.offers(it) }, viewModel.unavailableButtons.value)
     val currentTab = tappedTab.value?.takeIf { it in tabs } ?: tabs.firstOrNull()
 
     // Loads the list for the tab on screen, including the first one
@@ -121,7 +119,7 @@ internal fun BoxPayElementsComponent(
         when (screenState) {
             is UiState.Error -> {
                 val message = (screenState as UiState.Error).message
-                Text("Welcome to error screen $message")
+                Text(stringResource(Res.string.something_went_wrong))
                 LaunchedEffect(message) {
                     viewModel.callUiAnalytics(
                         event      = AnalyticsEvents.SDK_CRASH.value,
@@ -333,7 +331,7 @@ internal fun BoxPayElementsComponent(
 }
 
 /** Whether the checkout token enables [tab]. */
-private fun MainScreenModel.offers(tab: PaymentMethodTab): Boolean =
+internal fun MainScreenModel.offers(tab: PaymentMethodTab): Boolean =
     when (tab) {
         PaymentMethodTab.UPI -> methodFlags.isUPIVisible || methodFlags.isUPIOtmVisible
         PaymentMethodTab.CARDS -> methodFlags.isCardsVisible

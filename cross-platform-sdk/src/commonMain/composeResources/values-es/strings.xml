@@ -251,6 +251,13 @@
     <string name="edit_card_nickname_error">No se pudo actualizar el apodo. Inténtalo de nuevo.</string>
     <string name="nickname_invalid_chars">Usa solo letras, números, espacios y . _ \' -</string>
     <string name="nickname_looks_like_card">El apodo no puede parecer un número de tarjeta</string>
+    <string name="method_not_enabled_for_token">%1$s no está habilitado para este token de pago</string>
+    <string name="method_not_available_on_device">%1$s no está disponible en este dispositivo</string>
+    <string name="no_selected_method_for_token">Ninguno de los métodos de pago seleccionados está disponible para este token de pago</string>
+    <string name="total_label">Total</string>
+    <string name="item_label">Artículo</string>
+    <string name="order_total_label">Total del pedido</string>
+    <string name="something_went_wrong">Algo salió mal. Inténtalo de nuevo.</string>
     <string name="apple_pay_unavailable_header">Apple Pay no disponible</string>
     <string name="apple_pay_unavailable_desc">No se pudo abrir Apple Pay. Elige otro método de pago.</string>
     <string name="upi_unavailable_info">No hay ninguna opción de pago UPI disponible en este dispositivo.</string>

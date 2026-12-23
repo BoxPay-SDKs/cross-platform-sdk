@@ -36,7 +36,7 @@ import com.crossplatform.sdk.presentation.sharedContext.AutoRefundHandler
 import com.crossplatform.sdk.presentation.sharedContext.fetchStatusWithAutoRefund
 import com.crossplatform.sdk.presentation.sharedContext.handlePaymentResponse
 import com.crossplatform.sdk.presentation.sharedContext.handleUpiCollectFetchStatus
-import com.crossplatform.sdk.presentation.surchargesFor
+import com.crossplatform.sdk.presentation.expressSurchargeCodes
 import crossplatformsdk.cross_platform_sdk.generated.resources.Res
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_amex
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_card
@@ -1297,12 +1297,8 @@ internal class BoxPayElementsViewModel (
     }
 
     /** Same filter as the full checkout, so the codes sent match the amount shown in the wallet sheet. */
-    fun resolveExpressSurchargeList(method: String): List<String>? = surchargesFor(
-        surcharges = CheckoutDetailsHandler.surchargeDetailsFlow.value,
-        method = method,
-        network = "",
-        isTablet = true
-    ).map { it.surchargeCode }.ifEmpty { null }
+    fun resolveExpressSurchargeList(method: String, isTablet: Boolean): List<String>? =
+        expressSurchargeCodes(CheckoutDetailsHandler.surchargeDetailsFlow.value, method, isTablet)
 
     fun resolveSurchargeList(
         selectedMethod: String,
