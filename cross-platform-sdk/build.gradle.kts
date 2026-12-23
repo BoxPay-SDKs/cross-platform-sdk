@@ -89,6 +89,14 @@ kotlin {
         // CoreNFC is not auto-linked by Xcode — must be declared explicitly so the
         // generated Podspec adds it to the host app's linked frameworks.
         extraSpecAttributes["frameworks"] = "['CoreNFC', 'PassKit']"
+
+        pod("AffirmSDK") {
+            // 6.0.0 targets iOS 15 and is not on CocoaPods trunk, so use the Git tag
+            source = git("https://github.com/Affirm/affirm-merchant-sdk-ios.git") {
+                tag = "6.0.0"
+            }
+            extraOpts += listOf("-compiler-option", "-fmodules")
+        }
     }
 
     sourceSets {
@@ -157,6 +165,7 @@ kotlin {
             dependencies {
                 implementation(libs.ktor.client.darwin)
                 implementation("dev.whyoleg.cryptography:cryptography-provider-apple:0.3.1")
+                implementation("androidx.performance:performance-annotation:1.0.0-alpha01")
             }
         }
         val iosArm64Main by getting {

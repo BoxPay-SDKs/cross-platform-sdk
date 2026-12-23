@@ -60,7 +60,9 @@ internal data class AffirmCheckoutItem(
     val name: String,
     val sku: String,
     val unitPrice: Double,
-    val quantity: Int
+    val quantity: Int,
+    val url: String? = null,
+    val imageUrl: String? = null
 )
 
 internal data class AffirmAddress(

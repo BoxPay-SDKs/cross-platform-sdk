@@ -359,12 +359,13 @@ internal fun MainScreen(
             affirmCheckout = AffirmExpressCheckoutConfig(
                 publicKey = response.affirmPublicKey ?: "",
                 merchantName = merchantNameFlow.value,
-                items = response.orderDetails?.items?.map { item ->
+                items = response.orderDetails?.items?.takeIf { it.isNotEmpty() }?.map { item ->
                     AffirmCheckoutItem(
                         name = item.imageTitle ?: "Item",
                         sku = item.imageTitle ?: "",
                         unitPrice = item.amount ?: 0.0,
-                        quantity = item.imageQty ?: 1
+                        quantity = item.imageQty ?: 1,
+                        imageUrl = item.imageUrl
                     )
                 } ?: listOf(
                     AffirmCheckoutItem(
