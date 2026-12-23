@@ -126,8 +126,14 @@ internal fun SessionDetails.toUiModel(): MainScreenModel {
             "BuyNowPayLater" -> {
                 when (method.brand) {
                     "Affirm" -> {
-                        affirmPublicKey = method.additionalData?.affirmPublicApiKey
-                        methodFlags.copy(isAffirmPayVisible = true)
+                        // Express checkout needs the public key; without it Affirm stays a BNPL option
+                        val key = method.additionalData?.affirmPublicApiKey?.takeIf { it.isNotBlank() }
+                        if (key != null) {
+                            affirmPublicKey = key
+                            methodFlags.copy(isAffirmPayVisible = true)
+                        } else {
+                            methodFlags.copy(isBNPLVisible = true)
+                        }
                     }
                     else -> methodFlags.copy(isBNPLVisible = true)
                 }

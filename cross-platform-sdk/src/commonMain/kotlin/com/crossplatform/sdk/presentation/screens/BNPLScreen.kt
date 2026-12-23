@@ -1,5 +1,6 @@
 package com.crossplatform.sdk.presentation.screens
 
+import com.crossplatform.sdk.presentation.withoutBrands
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,7 +29,8 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun BNPLScreen(
     onBackPress : () -> Unit,
     isAutoNavigationEnabled : Boolean,
-    onExitCheckout : () -> Unit
+    onExitCheckout : () -> Unit,
+    hiddenBrands : Set<String> = emptySet()
 ) {
     BackHandler(onBack = onBackPress)
     val viewModel : BNPLViewModel  = koinViewModel()
@@ -73,7 +75,7 @@ internal fun BNPLScreen(
             ShimmerView(modifier = Modifier.fillMaxSize())
         }
         is UiState.Success -> {
-            val list = (uiState as UiState.Success).data
+            val list = (uiState as UiState.Success).data.withoutBrands(hiddenBrands)
             BankComponent(
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                 list = list,

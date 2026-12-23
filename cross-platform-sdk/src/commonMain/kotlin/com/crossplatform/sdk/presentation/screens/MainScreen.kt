@@ -66,6 +66,7 @@ import com.crossplatform.sdk.presentation.getAffirmAddress
 import com.crossplatform.sdk.presentation.buildGooglePayLineItems
 import com.crossplatform.sdk.presentation.components.NativeOTPBottomSheet
 import com.crossplatform.sdk.presentation.isPresentInSurchargeModel
+import com.crossplatform.sdk.presentation.surchargesFor
 import com.crossplatform.sdk.presentation.amountWithoutExpressSurcharge
 import com.crossplatform.sdk.presentation.canRecalculateAmount
 import com.crossplatform.sdk.presentation.withoutBrands
@@ -214,6 +215,36 @@ internal fun MainScreen(
     }
     val isApplePayUnavailable = remember {
         mutableStateOf(false)
+    }
+
+    // Affirm surcharges come in as buynowpaylater, optionally limited to the Affirm network
+    fun affirmSurcharges() = surchargesFor(surchargeDetails.value, "buynowpaylater", "Affirm", true)
+        .filter { it.applicableOn.isNotBlank() }
+
+    fun startAffirm(total: Double, amountToRestore: Double, surchargeList: List<String>?) {
+        val config = affirmCheckout ?: return
+        viewModel.isBoxPayAnimationLoading.value = true
+        CheckoutDetailsHandler.setAmount(total)
+        paymentHandler.launchAffirm(
+            request = ExpressCheckoutPaymentRequest(
+                amount = total,
+                currencyCode = currencyCode,
+                countryCode = expressCheckoutCountryCode.value
+            ),
+            config = config,
+            isSandbox = isTestEnv.value,
+            onResult = { result ->
+                when (result) {
+                    is ExpressCheckoutPaymentResult.Cancelled, is ExpressCheckoutPaymentResult.Failure -> {
+                        CheckoutDetailsHandler.setAmount(amountToRestore)
+                        viewModel.isBoxPayAnimationLoading.value = false
+                    }
+                    is ExpressCheckoutPaymentResult.Success -> {
+                        viewModel.onProceedAffirm(result.checkoutToken ?: "", surchargeList)
+                    }
+                }
+            }
+        )
     }
 
     fun startApplePay(total: Double, lineItems: List<ExpressCheckoutLineItem>) {
@@ -414,6 +445,10 @@ internal fun MainScreen(
             }
             SideEffect { viewModel.expressWalletBrands.value = expressWalletBrands }
 
+            // Same for Affirm in the BNPL lists
+            val expressBnplBrands = if (showAffirmButton) setOf("Affirm") else emptySet()
+            SideEffect { viewModel.expressBnplBrands.value = expressBnplBrands }
+
             val isRecommendedVisible = viewModel.recommendedList.value.isNotEmpty() &&
                     response.methodFlags.isUPIVisible
             val defaultSection = when {
@@ -596,32 +631,12 @@ internal fun MainScreen(
                             }
                         },
                         onClickAffirm = {
-                            if(isPresentInSurchargeModel(surchargeDetails.value, "affirm")) {
-                                    selectedMethod.value = "affirm"
-                                    showUpdatedAmountBottomSheet.value = true
-                                } else {
-                                    viewModel.isBoxPayAnimationLoading.value = true
-                                    expressCheckoutPaymentRequest = ExpressCheckoutPaymentRequest(
-                                            amount = baseAmount,
-                                            currencyCode = currencyCode,
-                                            countryCode = expressCheckoutCountryCode.value,
-                                        )
-                                    paymentHandler.launchAffirm(
-                                        request = expressCheckoutPaymentRequest!!,
-                                        config = affirmCheckout,
-                                        isSandbox = isTestEnv.value,
-                                        onResult = { result ->
-                                            when(result) {
-                                                is ExpressCheckoutPaymentResult.Cancelled, is ExpressCheckoutPaymentResult.Failure -> {
-                                                    viewModel.isBoxPayAnimationLoading.value = false
-                                                }
-                                                is ExpressCheckoutPaymentResult.Success -> {
-                                                    viewModel.onProceedAffirm(result.checkoutToken ?: "", surchargeList = null)
-                                                }
-                                            }
-                                        }
-                                    )
-                                }
+                            if(affirmSurcharges().isNotEmpty()) {
+                                selectedMethod.value = "affirm"
+                                showUpdatedAmountBottomSheet.value = true
+                            } else {
+                                startAffirm(baseAmount, baseAmount, viewModel.resolveSurchargeList("buynowpaylater", "Affirm"))
+                            }
                         },
                         showApplePay = showApplePayButton,
                         showGooglePay = showGooglePayButton,
@@ -987,7 +1002,7 @@ internal fun MainScreen(
                         buttonColor = buttonColor.value,
                         walletList = response.walletPaymentMethod.withoutBrands(expressWalletBrands),
                         netBankingList = response.netBankingPaymentMethod,
-                        bnplList = response.bnplPaymentMethod,
+                        bnplList = response.bnplPaymentMethod.withoutBrands(expressBnplBrands),
                         onNavigateToCard =
                             {
                                 viewModel.removeQRFromView()
@@ -1376,13 +1391,24 @@ internal fun MainScreen(
                     "paynow" -> {
                         onProceedPayNowScreen(payNowInstrumentRef.value)
                     }
+                    "affirm" -> {
+                        val amountToRestore = payableAmount(
+                            amountBeforeSurcharge.value - discountAmount.value,
+                            surchargeDetails.value, "", "", true
+                        )
+                        startAffirm(it, amountToRestore, viewModel.resolveSurchargeList("buynowpaylater", "Affirm"))
+                        selectedMethod.value = ""
+                    }
                 }
             },
             onClick = {
                 showUpdatedAmountBottomSheet.value = false
                 selectedMethod.value = ""
             },
-            surchargeDetails = surchargeDetails.value,
+            // The sheet only lists entries without a network, so Affirm's are relabelled for it
+            surchargeDetails = if (selectedMethod.value == "affirm") {
+                affirmSurcharges().map { it.copy(applicableOn = "affirm", network = "") }
+            } else surchargeDetails.value,
             currencySymbol = currencyCode,
             // The subtotal carries no surcharge: the sheet lists each one and adds them up
             amount = amountBeforeSurcharge.value - discountAmount.value,

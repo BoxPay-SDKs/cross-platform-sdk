@@ -386,6 +386,7 @@ internal fun AppNavHost(
             ) { backStackEntry ->
                 val isAutoNavigationEnabled = backStackEntry.arguments?.getBoolean("isAutoNavigationEnabled") ?: false
                 BNPLScreen(
+                    hiddenBrands = if (isAutoNavigationEnabled) emptySet() else viewModel.expressBnplBrands.value,
                     onBackPress = {
                         if(!surchargeDetails.value.isEmpty()) {
                             CheckoutDetailsHandler.setAmount(amountBeforeSurcharge.value)
