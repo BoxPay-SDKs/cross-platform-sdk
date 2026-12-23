@@ -556,11 +556,11 @@ internal class BoxPayElementsViewModel (
             handlePaymentResponse(
                 response = response,
                 onSetPaymentUrl = {
-                    setWebViewUrl.value = it
+                    url.value = it
                     setWebViewScreen(true)
                 },
                 onSetPaymentHtml = {
-                    setWebViewHtml.value = it
+                    htmlString.value = it
                     setWebViewScreen(true)
                 },
                 onNavigateToTimer = {
@@ -703,14 +703,14 @@ internal class BoxPayElementsViewModel (
         showWebViewScreen.value = boolean
         if (!boolean) {
             // The next payment must not reload this page
-            setWebViewUrl.value = ""
-            setWebViewHtml.value = ""
+            url.value = ""
+            htmlString.value = ""
         }
         CheckoutDetailsHandler.setIsWebViewVisible(boolean)
         if (!boolean) {
             // The next payment must not reopen this page
-            setWebViewUrl.value = ""
-            setWebViewHtml.value = ""
+            url.value = ""
+            htmlString.value = ""
         }
     }
 
@@ -1118,7 +1118,7 @@ internal class BoxPayElementsViewModel (
                 response = response,
                 isCardPayment = true,
                 onSetPaymentHtml = {html ->
-                    setWebViewHtml.value = html
+                    htmlString.value = html
                     setWebViewScreen(true)
                 },
                 onOpenUpiIntent = {
@@ -1131,7 +1131,7 @@ internal class BoxPayElementsViewModel (
                     // no operations
                 },
                 onSetPaymentUrl = {responseUrl ->
-                    setWebViewUrl.value = responseUrl
+                    url.value = responseUrl
                     setWebViewScreen(true)
                 },
                 onSetNativeOtp = { min, max, responseUrl, html, issuer, last4 ->
@@ -1140,9 +1140,9 @@ internal class BoxPayElementsViewModel (
                     cardIssuerDetails.value = issuer
                     cardLast4.value = last4
                     if(html.isBlank()) {
-                        setWebViewUrl.value = responseUrl
+                        url.value = responseUrl
                     } else {
-                        setWebViewHtml.value = html
+                        htmlString.value = html
                     }
                     showNativeOtpBottomSheet.value = true
                     isBoxPayAnimationLoading.value = false
@@ -1230,7 +1230,7 @@ internal class BoxPayElementsViewModel (
             handlePaymentResponse(
                 response = response,
                 onSetPaymentHtml = {html ->
-                    setWebViewHtml.value = html
+                    url.value = html
                     setWebViewScreen(true)
                 },
                 onOpenUpiIntent = {
@@ -1243,7 +1243,7 @@ internal class BoxPayElementsViewModel (
                     // no operations
                 },
                 onSetPaymentUrl = {responseUrl ->
-                    setWebViewUrl.value = responseUrl
+                    htmlString.value = responseUrl
                     setWebViewScreen(true)
                 },
                 setIsBoxPayAnimationVisible = {isBoxPayAnimationLoading.value = it},
@@ -1278,11 +1278,11 @@ internal class BoxPayElementsViewModel (
             handlePaymentResponse(
                 response = response,
                 onSetPaymentHtml = { html ->
-                    setWebViewHtml.value = html
+                    htmlString.value = html
                     setWebViewScreen(true)
                 },
                 onSetPaymentUrl = { responseUrl ->
-                    setWebViewUrl.value = responseUrl
+                    url.value = responseUrl
                     setWebViewScreen(true)
                 },
                 onRevolutPay = { orderToken, returnUrl ->
