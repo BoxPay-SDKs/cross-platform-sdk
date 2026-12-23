@@ -98,7 +98,11 @@ fun TokenScreen(onProceed: (BoxPayConfig) -> Unit) {
         "WALLET",
         "NETBANKING",
         "BUYNOWPAYLATER",
-        "EMI"
+        "EMI",
+        "GOOGLEPAY",
+        "APPLEPAY",
+        "REVOLUTPAY",
+        "AFFIRM"
     )
 
     val presetColors = listOf(

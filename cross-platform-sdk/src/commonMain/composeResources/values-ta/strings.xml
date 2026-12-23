@@ -251,6 +251,13 @@
     <string name="edit_card_nickname_error">புனைப்பெயரைப் புதுப்பிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.</string>
     <string name="nickname_invalid_chars">எழுத்துகள், எண்கள், இடைவெளிகள் மற்றும் . _ \' - மட்டும் பயன்படுத்தவும்</string>
     <string name="nickname_looks_like_card">புனைப்பெயர் கார்டு எண்ணைப் போல இருக்கக் கூடாது</string>
+    <string name="method_not_enabled_for_token">இந்த செக்அவுட் டோக்கனுக்கு %1$s இயக்கப்படவில்லை</string>
+    <string name="method_not_available_on_device">இந்தச் சாதனத்தில் %1$s கிடைக்கவில்லை</string>
+    <string name="no_selected_method_for_token">தேர்ந்தெடுத்த கட்டண முறைகள் எதுவும் இந்த செக்அவுட் டோக்கனுக்குக் கிடைக்கவில்லை</string>
+    <string name="total_label">மொத்தம்</string>
+    <string name="item_label">பொருள்</string>
+    <string name="order_total_label">ஆர்டர் மொத்தம்</string>
+    <string name="something_went_wrong">ஏதோ தவறு ஏற்பட்டது. மீண்டும் முயலவும்.</string>
     <string name="apple_pay_unavailable_header">Apple Pay கிடைக்கவில்லை</string>
     <string name="apple_pay_unavailable_desc">Apple Pay-ஐத் திறக்க முடியவில்லை. வேறு கட்டண முறையைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="upi_unavailable_info">இந்தச் சாதனத்தில் UPI கட்டண விருப்பம் எதுவும் இல்லை.</string>

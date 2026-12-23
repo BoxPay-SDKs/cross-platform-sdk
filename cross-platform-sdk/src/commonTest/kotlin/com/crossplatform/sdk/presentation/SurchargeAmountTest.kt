@@ -96,4 +96,34 @@ class SurchargeAmountTest {
         assertEquals(113.0, payableAmount(100.0, surcharges, "upi", "", false))
         assertEquals(102.0, payableAmount(100.0, surcharges, "", "", false))
     }
+
+    // ── express checkout in components ────────────────────────────────────
+
+    @Test
+    fun `express codes cover global, wallet and own surcharges only`() {
+        val surcharges = listOf(
+            surcharge("all", "", 8.0),
+            surcharge("wallet", "wallet", 3.0),
+            surcharge("gpay", "googlepay", 2.0),
+            surcharge("card", "card", 5.0)
+        )
+
+        assertEquals(listOf("all", "wallet", "gpay"), expressSurchargeCodes(surcharges, "googlepay", false))
+        assertEquals(listOf("all", "wallet"), expressSurchargeCodes(surcharges, "applepay", false))
+        assertNull(expressSurchargeCodes(listOf(surcharge("card", "card", 5.0)), "googlepay", false))
+    }
+
+    @Test
+    fun `wallet amount applies the discount before adding the wallet surcharge`() {
+        val surcharges = listOf(surcharge("wallet", "wallet", 3.0))
+
+        assertEquals(453.0, payableAmount(500.0 - 50.0, surcharges, "applepay", "", false))
+    }
+
+    @Test
+    fun `decimal amounts stay correct to the cent`() {
+        val surcharges = listOf(surcharge("all", "", 0.2))
+
+        assertEquals(100.3, payableAmount(100.1, surcharges, "googlepay", "", false), 0.001)
+    }
 }

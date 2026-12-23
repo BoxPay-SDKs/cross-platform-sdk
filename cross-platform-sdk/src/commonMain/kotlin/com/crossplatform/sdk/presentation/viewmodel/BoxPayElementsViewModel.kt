@@ -13,6 +13,7 @@ import com.crossplatform.sdk.data.model.AnalyticsEvents
 import com.crossplatform.sdk.data.model.FetchCardDetails
 import com.crossplatform.sdk.data.model.SDKPaymentResponse
 import com.crossplatform.sdk.domain.mapper.toUiModel
+import com.crossplatform.sdk.domain.model.PaymentMethodTab
 import com.crossplatform.sdk.domain.model.AppLifecycleState
 import com.crossplatform.sdk.domain.model.CardEncryption
 import com.crossplatform.sdk.domain.model.CountryDetailsModel
@@ -35,6 +36,7 @@ import com.crossplatform.sdk.presentation.sharedContext.AutoRefundHandler
 import com.crossplatform.sdk.presentation.sharedContext.fetchStatusWithAutoRefund
 import com.crossplatform.sdk.presentation.sharedContext.handlePaymentResponse
 import com.crossplatform.sdk.presentation.sharedContext.handleUpiCollectFetchStatus
+import com.crossplatform.sdk.presentation.expressSurchargeCodes
 import crossplatformsdk.cross_platform_sdk.generated.resources.Res
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_amex
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_card
@@ -92,9 +94,8 @@ internal class BoxPayElementsViewModel (
     val qrTimer = mutableStateOf(0)
     val qrImage = mutableStateOf("")
 
-    // Same state as the web view reads, so every payment method reaches it
-    val url = setWebViewUrl
-    val htmlString = setWebViewHtml
+    val url = mutableStateOf<String?>(null)
+    val htmlString = mutableStateOf<String?>(null)
 
     private val _cardDetails = MutableStateFlow<UiState<FetchCardDetails>>(UiState.Loading)
 
@@ -161,6 +162,12 @@ internal class BoxPayElementsViewModel (
     }
 
     val isQRLoaded = mutableStateOf(false)
+
+    // ── Express checkout ──
+    /** Express methods that have no usable button, so their tabs can be hidden. */
+    val unavailableButtons = mutableStateOf<Set<PaymentMethodTab>>(emptySet())
+    val revolutOrderToken = mutableStateOf("")
+    val revolutReturnUrl = mutableStateOf("")
 
     init {
         loadSession()
@@ -694,11 +701,16 @@ internal class BoxPayElementsViewModel (
     }
     fun setWebViewScreen(boolean: Boolean) {
         showWebViewScreen.value = boolean
+        if (!boolean) {
+            // The next payment must not reload this page
+            url.value = ""
+            htmlString.value = ""
+        }
         CheckoutDetailsHandler.setIsWebViewVisible(boolean)
         if (!boolean) {
             // The next payment must not reopen this page
-            setWebViewUrl.value = ""
-            setWebViewHtml.value = ""
+            url.value = ""
+            htmlString.value = ""
         }
     }
 
@@ -1218,7 +1230,7 @@ internal class BoxPayElementsViewModel (
             handlePaymentResponse(
                 response = response,
                 onSetPaymentHtml = {html ->
-                    htmlString.value = html
+                    url.value = html
                     setWebViewScreen(true)
                 },
                 onOpenUpiIntent = {
@@ -1231,7 +1243,7 @@ internal class BoxPayElementsViewModel (
                     // no operations
                 },
                 onSetPaymentUrl = {responseUrl ->
-                    url.value = responseUrl
+                    htmlString.value = responseUrl
                     setWebViewScreen(true)
                 },
                 setIsBoxPayAnimationVisible = {isBoxPayAnimationLoading.value = it},
@@ -1242,6 +1254,51 @@ internal class BoxPayElementsViewModel (
             )
         }
     }
+
+    /** Sends a Google Pay, Apple Pay, Affirm or Revolut Pay express payment to BoxPay. */
+    fun postExpressPayment(
+        instrumentDetails: String,
+        paymentType: String,
+        token: String,
+        surchargeList: List<String>?
+    ) {
+        viewModelScope.launch {
+            isBoxPayAnimationLoading.value = true
+            callUiAnalytics(
+                event = AnalyticsEvents.PAYMENT_INITIATED.value,
+                screenName = "BoxPayElementsViewModel",
+                message = "Express checkout payment initiated with $instrumentDetails"
+            )
+            val response = otherPaymentMethodRepo.initiatePayment(
+                instrumentDetails = instrumentDetails,
+                paymentType = paymentType,
+                token = token,
+                surcharges = surchargeList
+            )
+            handlePaymentResponse(
+                response = response,
+                onSetPaymentHtml = { html ->
+                    htmlString.value = html
+                    setWebViewScreen(true)
+                },
+                onSetPaymentUrl = { responseUrl ->
+                    url.value = responseUrl
+                    setWebViewScreen(true)
+                },
+                onRevolutPay = { orderToken, returnUrl ->
+                    revolutReturnUrl.value = returnUrl
+                    revolutOrderToken.value = orderToken
+                },
+                setIsBoxPayAnimationVisible = { isBoxPayAnimationLoading.value = it },
+                errorMessage = CheckoutDetailsHandler.checkoutDetails.errorMessage,
+                notifyComponentsHandler = { deliverPaymentResult() }
+            )
+        }
+    }
+
+    /** Same filter as the full checkout, so the codes sent match the amount shown in the wallet sheet. */
+    fun resolveExpressSurchargeList(method: String, isTablet: Boolean): List<String>? =
+        expressSurchargeCodes(CheckoutDetailsHandler.surchargeDetailsFlow.value, method, isTablet)
 
     fun resolveSurchargeList(
         selectedMethod: String,

@@ -7,6 +7,20 @@ import com.crossplatform.sdk.data.handler.BoxPayElementsHandler
 import com.crossplatform.sdk.data.handler.CommonSDKDismissHandler
 import com.crossplatform.sdk.domain.model.PaymentMethodTab
 
+/**
+ * Embeddable payment methods for Swift / Objective-C.
+ *
+ * @param paymentMethodList tabs to show, in this order (case is ignored): UPI, CARDS, WALLET,
+ *   NETBANKING, BUYNOWPAYLATER, EMI, and the express checkout ones GOOGLEPAY, APPLEPAY,
+ *   REVOLUTPAY, AFFIRM. A single method that cannot be used shows why; among several,
+ *   unusable ones are hidden.
+ *
+ * Express checkout on iOS:
+ * - Apple Pay needs a merchant identifier, see ApplePayConfiguration.
+ * - Revolut Pay needs RevolutPayBridgeRegistry.executor set by the host app.
+ * - Affirm needs AffirmBridgeRegistry.executor set by the host app, or it is not offered.
+ * - Google Pay is not available.
+ */
 fun BoxPayElementsViewController(
     token : String,
     isTestEnv: Boolean,

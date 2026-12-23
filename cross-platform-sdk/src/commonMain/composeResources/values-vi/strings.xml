@@ -251,6 +251,13 @@
     <string name="edit_card_nickname_error">Không thể cập nhật biệt danh. Vui lòng thử lại.</string>
     <string name="nickname_invalid_chars">Chỉ dùng chữ cái, số, khoảng trắng và . _ \' -</string>
     <string name="nickname_looks_like_card">Biệt danh không được giống số thẻ</string>
+    <string name="method_not_enabled_for_token">%1$s chưa được bật cho mã thanh toán này</string>
+    <string name="method_not_available_on_device">%1$s không khả dụng trên thiết bị này</string>
+    <string name="no_selected_method_for_token">Không có phương thức thanh toán đã chọn nào khả dụng cho mã thanh toán này</string>
+    <string name="total_label">Tổng cộng</string>
+    <string name="item_label">Sản phẩm</string>
+    <string name="order_total_label">Tổng đơn hàng</string>
+    <string name="something_went_wrong">Đã xảy ra lỗi. Vui lòng thử lại.</string>
     <string name="apple_pay_unavailable_header">Apple Pay không khả dụng</string>
     <string name="apple_pay_unavailable_desc">Không thể mở Apple Pay. Vui lòng chọn phương thức thanh toán khác.</string>
     <string name="upi_unavailable_info">Không có tùy chọn thanh toán UPI nào trên thiết bị này.</string>

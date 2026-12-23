@@ -1,5 +1,7 @@
 package com.crossplatform.sdk.presentation.screens
 
+import com.crossplatform.sdk.presentation.applePayConfig
+import com.crossplatform.sdk.presentation.googlePayConfig
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_timer
 import crossplatformsdk.cross_platform_sdk.generated.resources.recently_used_title
 import com.crossplatform.sdk.presentation.methodSurchargeFee
@@ -380,23 +382,9 @@ internal fun MainScreen(
 
             expressCheckoutCountryCode.value = response.countryCode
 
-            googleConfig = GooglePayExpressCheckoutConfig(
-                gateway = response.googlePayAdditionData?.gateway ?: "",
-                merchantName = response.googlePayAdditionData?.merchantName ?: "",
-                siteReference = response.googlePayAdditionData?.siteReference ?: "",
-                merchantId = response.googlePayAdditionData?.merchantId ?: "",
-                allowedPaymentMethods = response.googlePayAdditionData?.allowedPaymentMethods ?: emptyList()
-            )
+            googleConfig = response.googlePayConfig()
 
-            applePayConfig = ApplePayExpressCheckoutConfig(
-                gateway = response.applePayAdditionData?.gateway ?: "",
-                merchantName = response.applePayAdditionData?.merchantName ?: "",
-                siteReference = response.applePayAdditionData?.siteReference ?: "",
-                merchantCapabilities = response.applePayAdditionData?.merchantCapabilities ?: emptyList(),
-                supportedNetworks = response.applePayAdditionData?.supportedNetworks ?: emptyList(),
-                merchantIdentifier = response.applePayAdditionData?.merchantIdentifier,
-                countryCode = response.applePayAdditionData?.countryCode
-            )
+            applePayConfig = response.applePayConfig()
 
             val showApplePay = paymentHandler.isApplePayAvailable()
             // Null until Google Pay has answered
