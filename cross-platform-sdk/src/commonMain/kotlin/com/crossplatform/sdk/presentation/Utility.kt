@@ -470,3 +470,12 @@ internal fun String.stripHtmlTags(): String {
         .replace(Regex("\\s+"), " ")
         .trim()
 }
+
+internal fun withAutoSubmit(html: String): String {
+    val needsSubmit = html.contains("autosubmit-form") && !html.contains(".submit()")
+    return if (needsSubmit) {
+        html + "<script>document.getElementById('autosubmit-form').submit();</script>"
+    } else {
+        html
+    }
+}

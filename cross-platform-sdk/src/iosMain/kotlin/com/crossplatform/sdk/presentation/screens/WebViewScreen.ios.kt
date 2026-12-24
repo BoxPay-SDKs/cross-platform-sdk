@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import com.crossplatform.sdk.presentation.withAutoSubmit
 import platform.UIKit.UIAlertAction
 import platform.UIKit.UIAlertActionStyleCancel
 import platform.UIKit.UIAlertActionStyleDefault
@@ -203,7 +204,7 @@ internal actual fun WebViewScreen(
 
                     // Load content — html takes priority, then url, then fallback
                     when {
-                        !html.isNullOrBlank() -> wkWebView.loadHTMLString(html, baseURL = null)
+                        !html.isNullOrBlank() -> wkWebView.loadHTMLString(withAutoSubmit(html), baseURL = null)
                         !url.isNullOrBlank()  -> wkWebView.loadRequest(
                             NSURLRequest.requestWithURL(NSURL.URLWithString(url)!!)
                         )
