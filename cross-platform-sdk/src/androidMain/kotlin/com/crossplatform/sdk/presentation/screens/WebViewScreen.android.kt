@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.crossplatform.sdk.domain.model.WebViewState
 import com.crossplatform.sdk.presentation.BackHandler
+import com.crossplatform.sdk.presentation.withAutoSubmit
 
 @Composable
 internal actual fun WebViewScreen(
@@ -163,7 +164,7 @@ internal actual fun WebViewScreen(
                     }
                     when {
                         !html.isNullOrBlank() -> {
-                            webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+                            webView.loadDataWithBaseURL(null, withAutoSubmit(html), "text/html", "UTF-8", null)
                         }
                         !url.isNullOrBlank() -> {
                             webView.loadUrl(url)

@@ -470,3 +470,22 @@ internal fun String.stripHtmlTags(): String {
         .replace(Regex("\\s+"), " ")
         .trim()
 }
+
+private val htmlComment = Regex("<!--[\\s\\S]*?-->")
+private val autoSubmitForm = Regex(
+    """<form\b[^>]*\sid\s*=\s*(["']?)autosubmit-form\1(?=[\s/>])""",
+    RegexOption.IGNORE_CASE
+)
+private val ownScript = Regex("""<script\b|\sonload\s*=""", RegexOption.IGNORE_CASE)
+
+/**
+ * Some 3DS responses hold only a form with id `autosubmit-form` and nothing to post it,
+ * which renders as a blank page. Adds the missing submit script.
+ * HTML that has any script or onload of its own is left alone, so a form is never posted twice.
+ */
+internal fun withAutoSubmit(html: String): String {
+    val markup = html.replace(htmlComment, "")
+    if (!autoSubmitForm.containsMatchIn(markup) || ownScript.containsMatchIn(markup)) return html
+    return html + "<script>var f=document.getElementById('autosubmit-form');" +
+        "if(f && !window.__bpSubmitted){window.__bpSubmitted=true; f.submit();}</script>"
+}

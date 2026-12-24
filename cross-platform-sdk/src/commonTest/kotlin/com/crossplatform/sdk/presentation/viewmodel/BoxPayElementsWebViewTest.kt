@@ -37,23 +37,23 @@ class BoxPayElementsWebViewTest {
 
     @Test
     fun `opening the web view keeps the page`() {
-        viewModel.setWebViewUrl.value = "https://bank.example.com/3ds"
+        viewModel.url.value = "https://bank.example.com/3ds"
 
         viewModel.setWebViewScreen(true)
 
-        assertEquals("https://bank.example.com/3ds", viewModel.setWebViewUrl.value)
+        assertEquals("https://bank.example.com/3ds", viewModel.url.value)
     }
 
     @Test
     fun `closing the web view clears the page so the next payment cannot reload it`() {
-        viewModel.setWebViewUrl.value = "https://bank.example.com/3ds"
-        viewModel.setWebViewHtml.value = "<html>3DS</html>"
+        viewModel.url.value = "https://bank.example.com/3ds"
+        viewModel.htmlString.value = "<html>3DS</html>"
         viewModel.setWebViewScreen(true)
 
         viewModel.setWebViewScreen(false)
 
         assertFalse(viewModel.showWebViewScreen.value)
-        assertEquals("", viewModel.setWebViewUrl.value)
-        assertEquals("", viewModel.setWebViewHtml.value)
+        assertEquals("", viewModel.url.value)
+        assertEquals("", viewModel.htmlString.value)
     }
 }
