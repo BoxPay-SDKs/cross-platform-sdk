@@ -50,8 +50,7 @@ import com.crossplatform.sdk.domain.handler.ExpressCheckoutPaymentResult
 import com.crossplatform.sdk.domain.handler.GooglePayExpressCheckoutConfig
 import com.crossplatform.sdk.domain.handler.RevolutPayExpressCheckoutConfig
 import com.crossplatform.sdk.domain.model.CardEncryption
-import com.crossplatform.sdk.payments.AffirmBridgeRegistry
-import com.crossplatform.sdk.payments.AffirmExecutorItem
+import com.crossplatform.sdk.payments.AffirmSDK
 import com.crossplatform.sdk.payments.ApplePayConfiguration
 import com.crossplatform.sdk.payments.RevolutPayBridgeRegistry
 import kotlinx.cinterop.BetaInteropApi
@@ -298,9 +297,7 @@ internal class IosPaymentHandler() : ExpressCheckoutPaymentHandler {
     override suspend fun isGooglePayAvailable(config: GooglePayExpressCheckoutConfig) = false
 
     override fun isRevolutPayAvailable(): Boolean = true
-    // true only once the host app has registered an AffirmExecutor -- see
-    // AffirmExecutor.kt for the Swift-side integration sketch.
-    override fun isAffirmAvailable(): Boolean = AffirmBridgeRegistry.executor != null
+    override fun isAffirmAvailable(): Boolean = true
 
     override fun launchApplePay(
         request: ExpressCheckoutPaymentRequest,
@@ -391,30 +388,7 @@ internal class IosPaymentHandler() : ExpressCheckoutPaymentHandler {
         isSandbox: Boolean,
         onResult: (ExpressCheckoutPaymentResult) -> Unit
     ) {
-        val executor = AffirmBridgeRegistry.executor
-            ?: return onResult(ExpressCheckoutPaymentResult.Failure("AffirmExecutor not registered"))
-
-        executor.launch(
-            publicKey = config.publicKey,
-            merchantName = config.merchantName,
-            items = config.items.map {
-                AffirmExecutorItem(
-                    name = it.name,
-                    sku = it.sku,
-                    unitPrice = it.unitPrice,
-                    quantity = it.quantity
-                )
-            },
-            shippingAmount = config.shippingAmount,
-            taxAmount = config.taxAmount,
-            totalAmount = request.amount,
-            isSandbox = isSandbox
-        ) { success, checkoutToken, error ->
-            onResult(
-                if (success) ExpressCheckoutPaymentResult.Success(checkoutToken = checkoutToken)
-                else ExpressCheckoutPaymentResult.Failure(error ?: "Unknown error")
-            )
-        }
+        AffirmSDK.pay(request, config, isSandbox, onResult)
     }
 
     override fun launchGooglePay(

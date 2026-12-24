@@ -14,6 +14,7 @@ Pod::Spec.new do |s|
 
   s.vendored_frameworks = 'cross_platform_sdk.xcframework'
 
-  s.platform = :ios, '12.0'
+  s.platform = :ios, '15.0'
+  s.dependency 'AffirmSDK', '6.0.0'
   s.static_framework = true
 end

@@ -88,6 +88,7 @@ internal class MainScreenViewModel(
     val openSection = mutableStateOf<String?>(null)
     // Wallet brands currently shown as express checkout buttons
     val expressWalletBrands = mutableStateOf<Set<String>>(emptySet())
+    val expressBnplBrands = mutableStateOf<Set<String>>(emptySet())
     val selectedRecommendedInstrumentId = mutableStateOf("")
     val isSwipeToPaySheetOpen = mutableStateOf(false)
 

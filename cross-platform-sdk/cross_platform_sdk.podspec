@@ -9,7 +9,7 @@ Pod::Spec.new do |spec|
     spec.vendored_frameworks      = 'build/cocoapods/framework/cross_platform_sdk.framework'
     spec.libraries                = 'c++'
     spec.ios.deployment_target    = '15.0'
-                
+    spec.dependency 'AffirmSDK'
                 
     if !Dir.exist?('build/cocoapods/framework/cross_platform_sdk.framework') || Dir.empty?('build/cocoapods/framework/cross_platform_sdk.framework')
         raise "

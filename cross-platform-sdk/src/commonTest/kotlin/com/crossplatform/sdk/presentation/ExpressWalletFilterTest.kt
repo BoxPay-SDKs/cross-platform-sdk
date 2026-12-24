@@ -34,4 +34,12 @@ class ExpressWalletFilterTest {
         assertEquals(listOf("ApplePay", "PayPal", "RevolutPay"), result.map { it.brand })
         assertEquals(wallets, wallets.withoutBrands(emptySet()))
     }
+
+    @Test
+    fun `Affirm shown as an express button is removed from the BNPL list`() {
+        val bnpl = listOf("Affirm", "Klarna").map { wallet(it).copy(type = "BuyNowPayLater") }
+
+        assertEquals(listOf("Klarna"), bnpl.withoutBrands(setOf("Affirm")).map { it.brand })
+        assertEquals(bnpl, bnpl.withoutBrands(emptySet()))
+    }
 }
