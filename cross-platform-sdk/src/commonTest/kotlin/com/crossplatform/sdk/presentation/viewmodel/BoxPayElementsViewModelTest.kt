@@ -105,7 +105,7 @@ class BoxPayElementsViewModelTest {
 
         viewModel.postCardRequest(isSICheckBoxClicked = false, surcharge = null)
 
-        assertEquals("<html>3DS</html>", viewModel.setWebViewHtml.value)
+        assertEquals("<html>3DS</html>", viewModel.htmlString.value)
         assertTrue(viewModel.showWebViewScreen.value)
     }
 
@@ -447,20 +447,20 @@ class BoxPayElementsViewModelTest {
         viewModel.url.value = "https://bank.example.com/3ds"
         viewModel.htmlString.value = "<html>3DS</html>"
 
-        assertEquals("https://bank.example.com/3ds", viewModel.setWebViewUrl.value)
-        assertEquals("<html>3DS</html>", viewModel.setWebViewHtml.value)
+        assertEquals("https://bank.example.com/3ds", viewModel.url.value)
+        assertEquals("<html>3DS</html>", viewModel.htmlString.value)
     }
 
     @Test
     fun `opening the web view keeps the page and dismissing it clears the page`() {
         viewModel.url.value = "https://bank.example.com/3ds"
         viewModel.setWebViewScreen(true)
-        assertEquals("https://bank.example.com/3ds", viewModel.setWebViewUrl.value)
+        assertEquals("https://bank.example.com/3ds", viewModel.url.value)
 
         viewModel.onWebViewDismissed()
 
         assertFalse(viewModel.showWebViewScreen.value)
-        assertEquals("", viewModel.setWebViewUrl.value)
-        assertEquals("", viewModel.setWebViewHtml.value)
+        assertEquals("", viewModel.url.value)
+        assertEquals("", viewModel.htmlString.value)
     }
 }

@@ -100,7 +100,7 @@ class SurchargeAmountTest {
     // ── express checkout in components ────────────────────────────────────
 
     @Test
-    fun `express codes cover global, wallet and own surcharges only`() {
+    fun `express codes cover global wallet and own surcharges only`() {
         val surcharges = listOf(
             surcharge("all", "", 8.0),
             surcharge("wallet", "wallet", 3.0),

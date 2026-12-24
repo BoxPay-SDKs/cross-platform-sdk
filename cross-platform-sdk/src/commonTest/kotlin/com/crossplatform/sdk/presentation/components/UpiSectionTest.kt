@@ -29,7 +29,7 @@ class UpiSectionTest {
     }
 
     @Test
-    fun `apps row stays closed for a saved UPI, no intent, or no apps`() {
+    fun `apps row stays closed for a saved UPI no intent or no apps`() {
         assertEquals(UpiSection.NONE, section(selectedId = "saved_1"))
         assertEquals(UpiSection.NONE, section(isIntentEnabled = false))
         assertEquals(UpiSection.NONE, section(canShowApps = false))
