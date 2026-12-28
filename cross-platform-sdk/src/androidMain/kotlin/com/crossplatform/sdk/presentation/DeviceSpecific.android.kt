@@ -52,6 +52,7 @@ import com.crossplatform.sdk.domain.handler.RevolutPayExpressCheckoutConfig
 import com.crossplatform.sdk.domain.model.AppLifecycleState
 import com.crossplatform.sdk.domain.model.CardEncryption
 import com.crossplatform.sdk.payments.AffirmSDK
+import com.crossplatform.sdk.payments.AffirmSupport
 import com.crossplatform.sdk.payments.RevolutPaySDK
 import com.crossplatform.sdk.payments.RevolutPaySupport
 import com.google.android.gms.common.api.CommonStatusCodes
@@ -397,11 +398,10 @@ internal class AndroidPaymentHandler(
     // that fails when tapped.
     override fun isRevolutPayAvailable(): Boolean =  RevolutPaySupport.isAvailable() && RevolutPaySDK.isAvailable(activity)
 
-        // false if the merchant forgot to call AffirmSDK.register(this) in
-        // their Activity.onCreate -- hides the button rather than showing one
-        // that fails when tapped.
-        override fun isAffirmAvailable(): Boolean = AffirmSDK.isAvailable(activity)
-    
+    // false if the merchant did not add Affirm's SDK to their app, or forgot to
+    // call BoxPayElementsView.register(this) in their Activity.onCreate -- hides
+    // the button rather than showing one that fails when tapped.
+    override fun isAffirmAvailable(): Boolean = AffirmSupport.isAvailable() && AffirmSDK.isAvailable(activity)
 
     override fun launchGooglePay(
         request: ExpressCheckoutPaymentRequest,

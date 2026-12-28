@@ -1,6 +1,7 @@
 import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 
-val sdkVersion = "1.0.4"
+val sdkVersion = "1.0.5-beta1"
+val affirmSdk = "com.affirm:affirm-android-sdk:2.0.36"
 
 plugins {
     kotlin("multiplatform")
@@ -89,14 +90,6 @@ kotlin {
         // CoreNFC is not auto-linked by Xcode — must be declared explicitly so the
         // generated Podspec adds it to the host app's linked frameworks.
         extraSpecAttributes["frameworks"] = "['CoreNFC', 'PassKit']"
-
-//        pod("AffirmSDK") {
-//            // 6.0.0 targets iOS 15 and is not on CocoaPods trunk, so use the Git tag
-//            source = git("https://github.com/Affirm/affirm-merchant-sdk-ios.git") {
-//                tag = "6.0.0"
-//            }
-//            extraOpts += listOf("-compiler-option", "-fmodules")
-//        }
     }
 
     sourceSets {
@@ -146,7 +139,9 @@ kotlin {
                 implementation("com.revolut.payments:revolutpay:3.2.1") {
                     exclude(group = "com.squareup.okhttp3", module = "logging-interceptor")
                 }
-                implementation("com.affirm:affirm-android-sdk:2.0.36") {
+                // Optional: compileOnly keeps Affirm out of the published dependencies. Merchants who
+                // want it add it to their own app (see affirm/README.md); AffirmSupport checks for it.
+                compileOnly(affirmSdk) {
                     exclude(group = "org.jetbrains.kotlin", module = "kotlin-android-extensions-runtime")
                 }
                 implementation("com.google.android.gms:play-services-auth:21.2.0") // ✅ Android-only
@@ -194,6 +189,10 @@ kotlin {
 
                 implementation(libs.androidx.ui.test.junit4)
                 implementation(libs.androidx.ui.test.manifest)
+
+                implementation(affirmSdk) {
+                    exclude(group = "org.jetbrains.kotlin", module = "kotlin-android-extensions-runtime")
+                }
             }
         }
         val iosTest by creating {

@@ -6,6 +6,7 @@ import com.affirm.android.Affirm
 import com.affirm.android.model.CardDetails
 import com.affirm.android.model.Checkout
 import com.affirm.android.model.VcnReason
+import com.crossplatform.BoxPayElementsView
 import com.crossplatform.sdk.domain.handler.AffirmAddress
 import com.crossplatform.sdk.domain.handler.AffirmCheckoutItem
 import com.crossplatform.sdk.domain.handler.AffirmExpressCheckoutConfig
@@ -14,9 +15,12 @@ import com.crossplatform.sdk.domain.handler.ExpressCheckoutPaymentResult
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.runs
+import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
+import io.mockk.verify
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -25,6 +29,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -130,6 +135,19 @@ class AffirmSDKTest {
 
         assertTrue(results.single() is ExpressCheckoutPaymentResult.Failure)
         assertTrue(checkouts.isEmpty())
+    }
+
+    @Test
+    fun `an activity result skips Affirm when its SDK is not in the app`() {
+        mockkObject(AffirmSupport)
+        try {
+            every { AffirmSupport.isAvailable() } returns false
+
+            assertFalse(BoxPayElementsView.handleActivityResult(activity, 8002, Activity.RESULT_OK, null))
+            verify(exactly = 0) { Affirm.handleCheckoutData(any(), any(), any(), any()) }
+        } finally {
+            unmockkObject(AffirmSupport)
+        }
     }
 
     private fun deliverVcn(event: Affirm.VcnCheckoutCallbacks.() -> Unit) {

@@ -48,6 +48,7 @@
 -dontwarn com.revolut.**
 
 # ─── Affirm Android SDK ───────────────────────────────────────────────────────
+# Optional: these rules also let R8 finish when the merchant has not added Affirm.
 -keep class com.affirm.** { *; }
 -dontwarn com.affirm.**
 

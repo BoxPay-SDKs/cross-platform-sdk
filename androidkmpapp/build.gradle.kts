@@ -41,6 +41,10 @@ android {
 
 dependencies {
     implementation(project(":cross-platform-sdk"))
+    // Optional: remove this to check the checkout without Affirm
+    implementation("com.affirm:affirm-android-sdk:2.0.36") {
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-android-extensions-runtime")
+    }
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

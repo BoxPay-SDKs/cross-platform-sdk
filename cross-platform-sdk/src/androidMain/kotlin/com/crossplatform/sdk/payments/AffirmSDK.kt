@@ -19,6 +19,24 @@ import java.util.WeakHashMap
 
 private const val USE_VCN = true
 
+/**
+ * Affirm is optional: the merchant's app may not include its SDK. Check this before touching
+ * [AffirmSDK], which cannot be loaded without it.
+ */
+internal object AffirmSupport {
+    private val isInstalled by lazy {
+        try {
+            Class.forName("com.affirm.android.Affirm", false, AffirmSupport::class.java.classLoader)
+            true
+        } catch (_: ClassNotFoundException) {
+            false
+        }
+    }
+
+    fun isAvailable(): Boolean = isInstalled
+}
+
+/** Only use when [AffirmSupport.isAvailable] is true. */
 internal object AffirmSDK {
 
     private val callbackHosts =
@@ -44,7 +62,6 @@ internal object AffirmSDK {
             Affirm.Configuration.Builder(publicKey)
                 .setEnvironment(if (isSandbox) Affirm.Environment.SANDBOX else Affirm.Environment.PRODUCTION)
                 .setMerchantName(merchantName)
-                .setLogLevel(Affirm.LOG_LEVEL_DEBUG)
                 .setCheckoutRequestCode(8001)
                 .setVcnCheckoutRequestCode(8002)
                 .setPrequalRequestCode(8003)
