@@ -50,9 +50,11 @@ import com.crossplatform.sdk.domain.handler.ExpressCheckoutPaymentResult
 import com.crossplatform.sdk.domain.handler.GooglePayExpressCheckoutConfig
 import com.crossplatform.sdk.domain.handler.RevolutPayExpressCheckoutConfig
 import com.crossplatform.sdk.domain.model.CardEncryption
-import com.crossplatform.sdk.payments.AffirmSDK
+import com.crossplatform.sdk.payments.AffirmBridgeRegistry
+import com.crossplatform.sdk.payments.AffirmExecutorCallback
 import com.crossplatform.sdk.payments.ApplePayConfiguration
 import com.crossplatform.sdk.payments.RevolutPayBridgeRegistry
+import com.crossplatform.sdk.payments.toExecutorCheckout
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.addressOf
 import dev.whyoleg.cryptography.*
@@ -297,7 +299,8 @@ internal class IosPaymentHandler() : ExpressCheckoutPaymentHandler {
     override suspend fun isGooglePayAvailable(config: GooglePayExpressCheckoutConfig) = false
 
     override fun isRevolutPayAvailable(): Boolean = true
-    override fun isAffirmAvailable(): Boolean = true
+    // true only once the host app has added Affirm's SDK and registered an AffirmExecutor
+    override fun isAffirmAvailable(): Boolean = AffirmBridgeRegistry.executor != null
 
     override fun launchApplePay(
         request: ExpressCheckoutPaymentRequest,
@@ -388,7 +391,24 @@ internal class IosPaymentHandler() : ExpressCheckoutPaymentHandler {
         isSandbox: Boolean,
         onResult: (ExpressCheckoutPaymentResult) -> Unit
     ) {
-        AffirmSDK.pay(request, config, isSandbox, onResult)
+        val executor = AffirmBridgeRegistry.executor
+            ?: return onResult(ExpressCheckoutPaymentResult.Failure("AffirmExecutor not registered"))
+        if (config.items.isEmpty()) {
+            return onResult(ExpressCheckoutPaymentResult.Failure("Affirm checkout requires at least one line item"))
+        }
+
+        executor.launch(
+            checkout = config.toExecutorCheckout(totalAmount = request.amount, isSandbox = isSandbox),
+            callback = object : AffirmExecutorCallback {
+                override fun onSuccess(checkoutToken: String) =
+                    onResult(ExpressCheckoutPaymentResult.Success(checkoutToken = checkoutToken))
+
+                override fun onCancelled() = onResult(ExpressCheckoutPaymentResult.Cancelled)
+
+                override fun onFailure(message: String) =
+                    onResult(ExpressCheckoutPaymentResult.Failure(message))
+            }
+        )
     }
 
     override fun launchGooglePay(

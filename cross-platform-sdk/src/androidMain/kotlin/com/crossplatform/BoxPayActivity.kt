@@ -15,6 +15,7 @@ import androidx.core.bundle.Bundle
 import com.crossplatform.sdk.BoxPayCommonCheckout
 import com.crossplatform.sdk.data.handler.CommonSDKDismissHandler
 import com.crossplatform.sdk.payments.AffirmSDK
+import com.crossplatform.sdk.payments.AffirmSupport
 import com.crossplatform.sdk.payments.RevolutPaySDK
 import com.crossplatform.sdk.payments.RevolutPaySupport
 import com.crossplatform.sdk.presentation.components.LocaleManager
@@ -28,7 +29,9 @@ class BoxPayActivity : ComponentActivity() {
         if(RevolutPaySupport.isAvailable()) {
             RevolutPaySDK.register(this)
         }
-        AffirmSDK.register(this)
+        if (AffirmSupport.isAvailable()) {
+            AffirmSDK.register(this)
+        }
         val token = intent.getStringExtra("token") ?: return finish()
         val env   = intent.getBooleanExtra("isTestEnv", false)
         val shopperToken = intent.getStringExtra("shopperToken")
@@ -82,7 +85,9 @@ class BoxPayActivity : ComponentActivity() {
 
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (AffirmSDK.handleActivityResult(this, requestCode, resultCode, data)) {
+        if (AffirmSupport.isAvailable() &&
+            AffirmSDK.handleActivityResult(this, requestCode, resultCode, data)
+        ) {
             return
         }
         super.onActivityResult(requestCode, resultCode, data)
