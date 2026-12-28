@@ -2,10 +2,17 @@ import AffirmSDK
 import UIKit
 import cross_platform_sdk
 
-/// Opens Affirm for the BoxPay checkout. Copy this file into your app only if you want Affirm,
-/// then register it once, before showing the checkout:
-///
-///     AffirmBridgeRegistry.shared.executor = BoxPayAffirmExecutor()
+/// Turns Affirm on in the BoxPay checkout. Without it, Affirm is not offered.
+public enum BoxPayAffirm {
+
+    /// Call when the app starts, before showing the checkout. Calling it again does nothing.
+    public static func enable() {
+        guard AffirmBridgeRegistry.shared.executor == nil else { return }
+        AffirmBridgeRegistry.shared.executor = BoxPayAffirmExecutor()
+    }
+}
+
+/// Opens Affirm for the BoxPay checkout and reports the result back to it.
 final class BoxPayAffirmExecutor: NSObject, AffirmExecutor {
 
     // Set while a checkout is open

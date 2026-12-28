@@ -3,12 +3,8 @@ package com.crossplatform.sdk.payments
 import com.crossplatform.sdk.domain.handler.AffirmExpressCheckoutConfig
 
 /**
- * Opens Affirm on iOS. This SDK does not include Affirm's, so an app that wants Affirm adds the
- * AffirmSDK pod itself and registers an executor before showing the checkout:
- *
- *     AffirmBridgeRegistry.shared.executor = BoxPayAffirmExecutor()
- *
- * BoxPayAffirmExecutor is ready to copy from affirm/ios/BoxPayAffirmExecutor.swift.
+ * Opens Affirm on iOS. This SDK does not include Affirm's: apps that want Affirm install the
+ * CrossPlatformSDKAffirm add-on, which registers its executor with BoxPayAffirm.enable().
  * With no executor registered, Affirm is not offered.
  */
 interface AffirmExecutor {

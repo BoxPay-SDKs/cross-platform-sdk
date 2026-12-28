@@ -1,7 +1,7 @@
 # Affirm (optional)
 
 The BoxPay SDK does not install Affirm. Without the steps below, the Affirm express button is
-hidden. To offer it, add Affirm's SDK to your own app.
+hidden. To offer it, follow the steps for your platform.
 
 ## Android
 
@@ -22,20 +22,21 @@ forward `onActivityResult()` to `BoxPayElementsView.handleActivityResult(...)`.
 
 ## iOS
 
-1. Add Affirm to your Podfile. 6.0.0 is not on CocoaPods trunk, so use the Git tag:
+1. Add the BoxPay Affirm add-on to your Podfile, next to the BoxPay SDK, and run `pod install`.
+   It installs Affirm's SDK too:
 
    ```ruby
-   pod 'AffirmSDK', :git => 'https://github.com/Affirm/affirm-merchant-sdk-ios.git', :tag => '6.0.0'
+   pod 'CrossPlatformSDK'
+   pod 'CrossPlatformSDKAffirm'
    ```
 
-   If your Podfile does not have `use_frameworks!`, add `:modular_headers => true` to that line.
+   If your Podfile does not have `use_frameworks!`, also add
+   `pod 'AffirmSDK', :modular_headers => true`.
 
-2. Copy [`ios/BoxPayAffirmExecutor.swift`](ios/BoxPayAffirmExecutor.swift) into your app target.
-
-3. Register it once, before showing the checkout:
+2. Turn it on once, when your app starts:
 
    ```swift
-   import cross_platform_sdk
+   import CrossPlatformSDKAffirm
 
-   AffirmBridgeRegistry.shared.executor = BoxPayAffirmExecutor()
+   BoxPayAffirm.enable()
    ```
