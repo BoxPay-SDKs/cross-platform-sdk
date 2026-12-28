@@ -1,6 +1,6 @@
 Pod::Spec.new do |spec|
     spec.name                     = 'cross_platform_sdk'
-    spec.version                  = '1.0.4-beta13'
+    spec.version                  = '1.0.4'
     spec.homepage                 = 'https://developers.boxpay.tech/'
     spec.source                   = { :http=> ''}
     spec.authors                  = ''
@@ -9,7 +9,7 @@ Pod::Spec.new do |spec|
     spec.vendored_frameworks      = 'build/cocoapods/framework/cross_platform_sdk.framework'
     spec.libraries                = 'c++'
     spec.ios.deployment_target    = '15.0'
-    spec.dependency 'AffirmSDK'
+                
                 
     if !Dir.exist?('build/cocoapods/framework/cross_platform_sdk.framework') || Dir.empty?('build/cocoapods/framework/cross_platform_sdk.framework')
         raise "

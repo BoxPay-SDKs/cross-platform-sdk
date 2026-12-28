@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 
-val sdkVersion = "1.0.4-beta13"
+val sdkVersion = "1.0.4"
 
 plugins {
     kotlin("multiplatform")
@@ -90,13 +90,13 @@ kotlin {
         // generated Podspec adds it to the host app's linked frameworks.
         extraSpecAttributes["frameworks"] = "['CoreNFC', 'PassKit']"
 
-        pod("AffirmSDK") {
-            // 6.0.0 targets iOS 15 and is not on CocoaPods trunk, so use the Git tag
-            source = git("https://github.com/Affirm/affirm-merchant-sdk-ios.git") {
-                tag = "6.0.0"
-            }
-            extraOpts += listOf("-compiler-option", "-fmodules")
-        }
+//        pod("AffirmSDK") {
+//            // 6.0.0 targets iOS 15 and is not on CocoaPods trunk, so use the Git tag
+//            source = git("https://github.com/Affirm/affirm-merchant-sdk-ios.git") {
+//                tag = "6.0.0"
+//            }
+//            extraOpts += listOf("-compiler-option", "-fmodules")
+//        }
     }
 
     sourceSets {
