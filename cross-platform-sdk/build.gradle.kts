@@ -1,6 +1,6 @@
 import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 
-val sdkVersion = "1.0.4-beta13"
+val sdkVersion = "1.0.4"
 
 plugins {
     kotlin("multiplatform")
