@@ -1,5 +1,6 @@
 package com.crossplatform.sdk.presentation.screens
 
+import com.crossplatform.sdk.presentation.LocalTranslucentHost
 import com.crossplatform.sdk.presentation.applePayConfig
 import com.crossplatform.sdk.presentation.googlePayConfig
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_timer
@@ -118,7 +119,8 @@ internal fun MainScreen(
     onProceedInstantOfferScreen : () -> Unit,
     selectedOfferCode: String,
     onSetSelectedOfferCode : (String) -> Unit,
-    onProceedPayNowScreen : (String) -> Unit
+    onProceedPayNowScreen : (String) -> Unit,
+    onSwipeToPayNotShown : () -> Unit = {}
 ) {
     val screenState by viewModel.state.collectAsStateWithLifecycle()
     val blockedMethods by viewModel.blockedMethods.collectAsStateWithLifecycle()
@@ -286,6 +288,7 @@ internal fun MainScreen(
         is UiState.Error   -> {
             val message = (screenState as UiState.Error).message
             Text("Welcome to error screen $message")
+            LaunchedEffect(Unit) { onSwipeToPayNotShown() }
             LaunchedEffect(message) {
                 viewModel.callUiAnalytics(
                     event      = AnalyticsEvents.SDK_CRASH.value,
@@ -303,6 +306,7 @@ internal fun MainScreen(
                         transactionId = response.transactionId
                     )
                 }
+                LaunchedEffect(Unit) { onSwipeToPayNotShown() }
                 return
             }
 
@@ -315,6 +319,7 @@ internal fun MainScreen(
                         status = response.status
                     )
                 }
+                LaunchedEffect(Unit) { onSwipeToPayNotShown() }
                 return
             }
 
@@ -322,6 +327,7 @@ internal fun MainScreen(
                 LaunchedEffect(Unit) {
                     CheckoutDetailsHandler.setIsCheckoutMaxAttemptsReached()
                 }
+                LaunchedEffect(Unit) { onSwipeToPayNotShown() }
                 return
             }
 
@@ -354,6 +360,8 @@ internal fun MainScreen(
                 if(showSwipeToPay && !viewModel.isSwipeToPayVisible.value && !showQROnLoad.value) {
                     viewModel.isSwipeToPayVisible.value = true
                     onShowSwipeToPay()
+                } else if (!viewModel.isSwipeToPayVisible.value) {
+                    onSwipeToPayNotShown()
                 }
             }
             val showAddressComponent =
@@ -526,8 +534,13 @@ internal fun MainScreen(
                         !showAddressComponent &&
                         !isOrderItemDetailsVisible.value
 
+            val isHostTranslucent = LocalTranslucentHost.current
+
             LaunchedEffect(shouldAutoNavigate) {
                 if (!shouldAutoNavigate) return@LaunchedEffect
+                // Over the merchant app, the only method must not open on top of Swipe to Pay.
+                // Read here, after the effect above has offered the sheet.
+                if (isHostTranslucent && viewModel.isSwipeToPayVisible.value) return@LaunchedEffect
 
                 when (enabledMethods.first()) {
                     "card" -> onProceedCardScreen(true)
