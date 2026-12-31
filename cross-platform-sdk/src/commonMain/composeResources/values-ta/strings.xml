@@ -262,4 +262,12 @@
     <string name="apple_pay_unavailable_desc">Apple Pay-ஐத் திறக்க முடியவில்லை. வேறு கட்டண முறையைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="upi_unavailable_info">இந்தச் சாதனத்தில் UPI கட்டண விருப்பம் எதுவும் இல்லை.</string>
     <string name="close_button_label">மூடு</string>
+    <string name="pix_title">PIX</string>
+    <string name="pix_cpf_label">CPF எண்ணை உள்ளிடவும்</string>
+    <string name="pix_change_cpf_cta">CPF எண்ணை மாற்று</string>
+    <string name="pix_scan_info">PIX ஆதரிக்கும் எந்தச் செயலியாலும் QR-ஐ ஸ்கேன் செய்யவும்</string>
+    <string name="pix_copy_paste_title">PIX Copia e Cola</string>
+    <string name="pix_copy_paste_info">பணம் செலுத்த இந்தக் குறியீட்டை நகலெடுத்து உங்கள் வங்கிச் செயலியில் ஒட்டவும்</string>
+    <string name="pix_copy_code_cta">குறியீட்டை நகலெடு</string>
+    <string name="pix_code_copied_info">குறியீடு நகலெடுக்கப்பட்டது</string>
 </resources>

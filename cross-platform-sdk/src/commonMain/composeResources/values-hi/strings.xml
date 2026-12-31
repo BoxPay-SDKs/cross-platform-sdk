@@ -262,4 +262,12 @@
     <string name="apple_pay_unavailable_desc">Apple Pay नहीं खुल सका। कृपया कोई दूसरा भुगतान तरीका चुनें।</string>
     <string name="upi_unavailable_info">इस डिवाइस पर कोई UPI भुगतान विकल्प उपलब्ध नहीं है।</string>
     <string name="close_button_label">बंद करें</string>
+    <string name="pix_title">PIX</string>
+    <string name="pix_cpf_label">CPF नंबर दर्ज करें</string>
+    <string name="pix_change_cpf_cta">CPF नंबर बदलें</string>
+    <string name="pix_scan_info">किसी भी PIX-समर्थित ऐप से QR स्कैन करें</string>
+    <string name="pix_copy_paste_title">PIX Copia e Cola</string>
+    <string name="pix_copy_paste_info">भुगतान करने के लिए यह कोड कॉपी करें और अपने बैंक ऐप में पेस्ट करें</string>
+    <string name="pix_copy_code_cta">कोड कॉपी करें</string>
+    <string name="pix_code_copied_info">कोड कॉपी हो गया</string>
 </resources>

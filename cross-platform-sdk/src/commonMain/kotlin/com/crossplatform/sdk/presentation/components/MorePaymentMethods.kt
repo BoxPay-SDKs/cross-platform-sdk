@@ -22,6 +22,7 @@ import crossplatformsdk.cross_platform_sdk.generated.resources.ic_bnpl
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_card
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_emi
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_netbanking
+import crossplatformsdk.cross_platform_sdk.generated.resources.ic_qr
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_wallet
 import crossplatformsdk.cross_platform_sdk.generated.resources.net_banking_title
 import crossplatformsdk.cross_platform_sdk.generated.resources.wallet_title
@@ -196,11 +197,14 @@ internal fun MorePaymentMethods(
             )
             }
         }
-        methodFlags.additionalPaymentMethods.map { it ->
+        methodFlags.additionalPaymentMethods.map {
             val method = it.instrumentTypeValue.substringBefore('/')
-            BlockedMethodWrapper(isBlocked = method in blockedMethods) {
+            val isBlocked = method in blockedMethods
+            BlockedMethodWrapper(isBlocked = isBlocked) {
                 MorePaymentContainer(
                     title = it.title,
+                    isBlocked = isBlocked,
+                    image = Res.drawable.ic_qr,  // only drawn when there is no logo
                     logoUrl = it.iconUrl,
                     onClick = {
                         selectedBankId.value = ""
@@ -209,7 +213,8 @@ internal fun MorePaymentMethods(
                         setSelectedPaymentMethod(method)
                         onNavigateToAdditionalMethods(it.instrumentTypeValue)
                     },
-                    currencySymbol = currencySymbol
+                    currencySymbol = currencySymbol,
+                    surchargeFee = surchargeList.find { fee -> fee.applicableOn.equals(method, ignoreCase = true) }?.amount
                 )
             }
         }

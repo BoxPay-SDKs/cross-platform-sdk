@@ -43,6 +43,7 @@ internal data class MainScreenModel(
         val isApplePayVisible : Boolean = false,
         val isRevolutPayVisible : Boolean = false,
         val isAffirmPayVisible : Boolean = false,
+        /** Each one is a row on the main screen and can be a tab in Elements. */
         val additionalPaymentMethods : List<AdditionalPaymentMethod> = emptyList()
     )
 

@@ -262,4 +262,12 @@
     <string name="apple_pay_unavailable_desc">Impossible d’ouvrir Apple Pay. Veuillez choisir un autre moyen de paiement.</string>
     <string name="upi_unavailable_info">Aucune option de paiement UPI n’est disponible sur cet appareil.</string>
     <string name="close_button_label">Fermer</string>
+    <string name="pix_title">PIX</string>
+    <string name="pix_cpf_label">Saisissez le numéro CPF</string>
+    <string name="pix_change_cpf_cta">Modifier le numéro CPF</string>
+    <string name="pix_scan_info">Scannez le QR avec une application compatible PIX</string>
+    <string name="pix_copy_paste_title">PIX Copia e Cola</string>
+    <string name="pix_copy_paste_info">Copiez ce code et collez-le dans l’application de votre banque pour payer</string>
+    <string name="pix_copy_code_cta">Copier le code</string>
+    <string name="pix_code_copied_info">Code copié</string>
 </resources>

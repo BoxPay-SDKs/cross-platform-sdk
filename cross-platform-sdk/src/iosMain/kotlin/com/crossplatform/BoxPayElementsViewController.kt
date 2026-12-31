@@ -12,7 +12,7 @@ import com.crossplatform.sdk.domain.model.PaymentMethodTab
  *
  * @param paymentMethodList tabs to show, in this order (case is ignored): UPI, CARDS, WALLET,
  *   NETBANKING, BUYNOWPAYLATER, EMI, and the express checkout ones GOOGLEPAY, APPLEPAY,
- *   REVOLUTPAY, AFFIRM. A single method that cannot be used shows why; among several,
+ *   REVOLUTPAY, AFFIRM, PAYNOW, PIX. A single method that cannot be used shows why; among several,
  *   unusable ones are hidden.
  *
  * Express checkout on iOS:

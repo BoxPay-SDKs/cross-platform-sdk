@@ -53,6 +53,7 @@ import com.crossplatform.sdk.presentation.screens.InstantOfferScreen
 import com.crossplatform.sdk.presentation.screens.MainScreen
 import com.crossplatform.sdk.presentation.screens.NetBankingScreen
 import com.crossplatform.sdk.presentation.screens.PayNowScreen
+import com.crossplatform.sdk.presentation.screens.PixScreen
 import com.crossplatform.sdk.presentation.screens.SavedAddressScreen
 import com.crossplatform.sdk.presentation.screens.ScreenBackInterceptor
 import com.crossplatform.sdk.presentation.screens.UpiTimerScreen
@@ -67,6 +68,7 @@ import crossplatformsdk.cross_platform_sdk.generated.resources.edit_personal_det
 import crossplatformsdk.cross_platform_sdk.generated.resources.pay_now_title
 import crossplatformsdk.cross_platform_sdk.generated.resources.pay_via_card_title
 import crossplatformsdk.cross_platform_sdk.generated.resources.payment_details
+import crossplatformsdk.cross_platform_sdk.generated.resources.pix_title
 import crossplatformsdk.cross_platform_sdk.generated.resources.select_bank_title
 import crossplatformsdk.cross_platform_sdk.generated.resources.select_bnpl_title
 import crossplatformsdk.cross_platform_sdk.generated.resources.select_wallet_title
@@ -203,6 +205,7 @@ internal fun AppNavHost(
         Routes.SavedAddressScreen.route -> stringResource(Res.string.your_addresses_title)
         Routes.BNPLScreen.route -> stringResource(Res.string.select_bnpl_title)
         Routes.PayNowScreen.route -> stringResource(Res.string.pay_now_title)
+        Routes.PixScreen.route -> stringResource(Res.string.pix_title)
         else -> stringResource(Res.string.payment_details)
     }
 
@@ -284,6 +287,9 @@ internal fun AppNavHost(
                         val encodedInstrumentRef =
                             instrumentRef.encodeURLParameter()
                         navController.navigate("${Routes.PayNowScreen.route}/$encodedInstrumentRef")
+                    },
+                    onProceedPixScreen = { instrumentType ->
+                        navController.navigate("${Routes.PixScreen.route}/${instrumentType.encodeURLParameter()}")
                     }
                 )
             }
@@ -479,6 +485,21 @@ internal fun AppNavHost(
                         navController.popBackStack()
                     },
                     instrumentRef = instrumentRef
+                )
+            }
+
+            composable(
+                route = "${Routes.PixScreen.route}/{instrumentType}",
+                arguments = listOf(navArgument("instrumentType") { type = NavType.StringType })
+            ) { backStackEntry ->
+                PixScreen(
+                    instrumentType = backStackEntry.arguments?.getString("instrumentType").orEmpty().decodeURLPart(),
+                    onBackPress = {
+                        if(!surchargeDetails.value.isEmpty()) {
+                            CheckoutDetailsHandler.setAmount(amountBeforeSurcharge.value)
+                        }
+                        navController.popBackStack()
+                    }
                 )
             }
         }

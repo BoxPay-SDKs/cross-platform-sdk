@@ -16,6 +16,7 @@ import crossplatformsdk.cross_platform_sdk.generated.resources.bnpl_title
 import crossplatformsdk.cross_platform_sdk.generated.resources.cards_title
 import crossplatformsdk.cross_platform_sdk.generated.resources.emi_title
 import crossplatformsdk.cross_platform_sdk.generated.resources.net_banking_title
+import crossplatformsdk.cross_platform_sdk.generated.resources.pix_title
 import crossplatformsdk.cross_platform_sdk.generated.resources.upi_info
 import crossplatformsdk.cross_platform_sdk.generated.resources.upi_mandate_info
 import crossplatformsdk.cross_platform_sdk.generated.resources.wallet_title
@@ -369,7 +370,8 @@ private val PAYMENT_METHOD_DISPLAY_NAMES = mapOf(
     "upionetimemandate" to Res.string.upi_mandate_info,
     "buynowpaylater"    to Res.string.bnpl_title,
     "emi"               to Res.string.emi_title,
-    "wallet"            to Res.string.wallet_title
+    "wallet"            to Res.string.wallet_title,
+    "pix"               to Res.string.pix_title
 )
 
 internal fun getLabelRes(key: String): StringResource? =

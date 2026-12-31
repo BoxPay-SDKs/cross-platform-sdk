@@ -30,6 +30,7 @@ import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
 import com.crossplatform.sdk.data.model.AnalyticsEvents
 import com.crossplatform.sdk.domain.model.MainScreenModel
 import com.crossplatform.sdk.domain.model.PaymentMethodTab
+import com.crossplatform.sdk.domain.model.additionalMethodFor
 import com.crossplatform.sdk.presentation.BackHandler
 import com.crossplatform.sdk.presentation.UiState
 import com.crossplatform.sdk.presentation.components.CvvInfoBottomSheet
@@ -164,7 +165,8 @@ internal fun BoxPayElementsComponent(
                     shopperToken = shopperToken,
 
                     onMethodSelected = { method ->
-                        viewModel.removeQRFromView()
+                        // Tapping the open tab again must not throw away a QR being paid
+                        if (method != currentTab) viewModel.removeQRFromView()
                         tappedTab.value = method
                     },
 
@@ -343,4 +345,5 @@ internal fun MainScreenModel.offers(tab: PaymentMethodTab): Boolean =
         PaymentMethodTab.APPLEPAY -> methodFlags.isApplePayVisible
         PaymentMethodTab.REVOLUTPAY -> methodFlags.isRevolutPayVisible
         PaymentMethodTab.AFFIRM -> methodFlags.isAffirmPayVisible
+        PaymentMethodTab.PAYNOW, PaymentMethodTab.PIX -> methodFlags.additionalMethodFor(tab) != null
     }

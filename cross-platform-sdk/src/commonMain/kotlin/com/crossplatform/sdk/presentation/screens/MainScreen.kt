@@ -45,6 +45,7 @@ import com.crossplatform.sdk.domain.handler.GooglePayExpressCheckoutConfig
 import com.crossplatform.sdk.domain.handler.RevolutPayExpressCheckoutConfig
 import com.crossplatform.sdk.domain.handler.handleApplePayResult
 import com.crossplatform.sdk.domain.model.TransactionStatusEnum
+import com.crossplatform.sdk.domain.model.isPixInstrument
 import com.crossplatform.sdk.presentation.SectionTitle
 import com.crossplatform.sdk.presentation.UiState
 import com.crossplatform.sdk.presentation.buildAddressString
@@ -66,6 +67,7 @@ import com.crossplatform.sdk.presentation.getAffirmAddress
 import com.crossplatform.sdk.presentation.buildGooglePayLineItems
 import com.crossplatform.sdk.presentation.components.NativeOTPBottomSheet
 import com.crossplatform.sdk.presentation.isPresentInSurchargeModel
+import com.crossplatform.sdk.presentation.qrMethodSurcharges
 import com.crossplatform.sdk.presentation.surchargesFor
 import com.crossplatform.sdk.presentation.amountWithoutExpressSurcharge
 import com.crossplatform.sdk.presentation.canRecalculateAmount
@@ -118,7 +120,8 @@ internal fun MainScreen(
     onProceedInstantOfferScreen : () -> Unit,
     selectedOfferCode: String,
     onSetSelectedOfferCode : (String) -> Unit,
-    onProceedPayNowScreen : (String) -> Unit
+    onProceedPayNowScreen : (String) -> Unit,
+    onProceedPixScreen : (instrumentType: String) -> Unit = {}
 ) {
     val screenState by viewModel.state.collectAsStateWithLifecycle()
     val blockedMethods by viewModel.blockedMethods.collectAsStateWithLifecycle()
@@ -159,6 +162,7 @@ internal fun MainScreen(
     var affirmCheckout : AffirmExpressCheckoutConfig? = null
     var expressCheckoutPaymentRequest : ExpressCheckoutPaymentRequest? = null
     var applePayConfig : ApplePayExpressCheckoutConfig? = null
+    // Instrument type of the additional method (PayNow, PIX) that was tapped
     val additionalMethodsInstrumentRef = remember {
         mutableStateOf("")
     }
@@ -373,7 +377,8 @@ internal fun MainScreen(
                         response.methodFlags.isWalletVisible ||
                         response.methodFlags.isNetBankingVisible ||
                         response.methodFlags.isEMIVisible ||
-                        response.methodFlags.isBNPLVisible
+                        response.methodFlags.isBNPLVisible ||
+                        response.methodFlags.additionalPaymentMethods.isNotEmpty()
 
             val isTablet = isTabletDevice()
             val amountWithoutSurcharge = amountBeforeSurcharge.value - discountAmount.value
@@ -518,6 +523,8 @@ internal fun MainScreen(
                 if (response.methodFlags.isEMIVisible) add("emi")
                 if (response.methodFlags.isBNPLVisible) add("bnpl")
                 if (response.methodFlags.isUPIVisible) add("upi")
+                // Counted so that e.g. cards + PIX does not skip straight to the card screen
+                if (response.methodFlags.additionalPaymentMethods.isNotEmpty()) add("additional")
             }.distinct()
 
             val shouldAutoNavigate =
@@ -1090,19 +1097,25 @@ internal fun MainScreen(
                             val surchargeList = viewModel.resolveSurchargeList(surchargeMethod, surchargeNetwork)
                             viewModel.postWalletOrNetBakingRequest(instrumentValue, type, surchargeList)
                         },
-                        onNavigateToAdditionalMethods = {
-                            additionalMethodsInstrumentRef.value = it
+                        // Called for every additional payment method, so the instrument type picks the screen
+                        onNavigateToAdditionalMethods = { instrumentType ->
+                            val isPix = isPixInstrument(instrumentType)
+                            additionalMethodsInstrumentRef.value = instrumentType
                             viewModel.removeQRFromView()
                             viewModel.callUiAnalytics(
                                 event = AnalyticsEvents.PAYMENT_METHOD_SELECTED.value,
                                 screenName = "MainScreen",
-                                message = "Navigated to PayNow screen"
+                                message = if (isPix) "Navigated to PIX screen" else "Navigated to PayNow screen"
                             )
-                            if(isPresentInSurchargeModel(surchargeDetails.value, "paynow")) {
-                                selectedMethod.value = "paynow"
-                                showUpdatedAmountBottomSheet.value = true
-                            } else{
-                                onProceedPayNowScreen(payNowInstrumentRef.value)
+                            // With a surcharge, the shopper confirms the new total before the screen opens
+                            val method = if (isPix) "pix" else "paynow"
+                            when {
+                                qrMethodSurcharges(surchargeDetails.value, method).isNotEmpty() -> {
+                                    selectedMethod.value = method
+                                    showUpdatedAmountBottomSheet.value = true
+                                }
+                                isPix -> onProceedPixScreen(instrumentType)
+                                else -> onProceedPayNowScreen(instrumentType)
                             }
                         },
                         expandedMethod = openSection,
@@ -1337,6 +1350,14 @@ internal fun MainScreen(
                         onProceedBNPLScreen(false)
                         selectedMethod.value = ""
                     }
+                    "paynow" -> {
+                        onProceedPayNowScreen(additionalMethodsInstrumentRef.value)
+                        selectedMethod.value = ""
+                    }
+                    "pix" -> {
+                        onProceedPixScreen(additionalMethodsInstrumentRef.value)
+                        selectedMethod.value = ""
+                    }
                     "googlepay" -> {
                         viewModel.isBoxPayAnimationLoading.value = true
                         val lineItems = buildGooglePayLineItems(
@@ -1388,9 +1409,6 @@ internal fun MainScreen(
                         val surchargeList = viewModel.resolveSurchargeList(selectedMethod.value, "")
                         viewModel.onClickRevolutPay(surchargeList)
                     }
-                    "paynow" -> {
-                        onProceedPayNowScreen(payNowInstrumentRef.value)
-                    }
                     "affirm" -> {
                         val amountToRestore = payableAmount(
                             amountBeforeSurcharge.value - discountAmount.value,
@@ -1406,9 +1424,13 @@ internal fun MainScreen(
                 selectedMethod.value = ""
             },
             // The sheet only lists entries without a network, so Affirm's are relabelled for it
-            surchargeDetails = if (selectedMethod.value == "affirm") {
-                affirmSurcharges().map { it.copy(applicableOn = "affirm", network = "") }
-            } else surchargeDetails.value,
+            surchargeDetails = when (val method = selectedMethod.value) {
+                "affirm" -> affirmSurcharges().map { it.copy(applicableOn = "affirm", network = "") }
+                // PayNow and PIX surcharges can carry a network too
+                "paynow", "pix" -> qrMethodSurcharges(surchargeDetails.value, method)
+                    .map { it.copy(applicableOn = method, network = "") }
+                else -> surchargeDetails.value
+            },
             currencySymbol = currencyCode,
             // The subtotal carries no surcharge: the sheet lists each one and adds them up
             amount = amountBeforeSurcharge.value - discountAmount.value,

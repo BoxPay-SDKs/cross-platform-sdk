@@ -3,6 +3,7 @@ package com.crossplatform.sdk.domain.mapper
 import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
 import com.crossplatform.sdk.data.handler.UserDataHandler
 import com.crossplatform.sdk.data.model.SessionDetails
+import com.crossplatform.sdk.domain.model.AppLanguage
 import com.crossplatform.sdk.domain.model.MainScreenModel
 import com.crossplatform.sdk.domain.model.MainScreenModel.OrderItemUiModel
 import com.crossplatform.sdk.presentation.getStatus
@@ -142,7 +143,9 @@ internal fun SessionDetails.toUiModel(): MainScreenModel {
                 additionalPaymentMethods = methodFlags.additionalPaymentMethods + MainScreenModel.AdditionalPaymentMethod(
                     title = method.typeTitle ?: "",
                     iconUrl = method.logoUrl ?: "",
-                    instrumentTypeValue = method.instrumentTypeValue ?: "",
+                    // Its first part names the method ("pix/qr" -> "pix"), so it must not be empty
+                    instrumentTypeValue = method.instrumentTypeValue?.takeIf { it.isNotBlank() }
+                        ?: "${method.type.lowercase()}/qr",
                     brand = method.brand
                 )
             )
@@ -191,7 +194,7 @@ internal fun SessionDetails.toUiModel(): MainScreenModel {
         ctaTextFontSize = ctaTextSizeInt,
         acceptedCardList = acceptedCardsList,
         isMultipleLanguageSupported = merchantDetails.enableLocalisation ?: false,
-        localeCode = paymentDetails.context.localeCode ?: "en"
+        localeCode = AppLanguage.codeFor(paymentDetails.context.localeCode ?: "en")
     )
 
     val orderDetails: MainScreenModel.OrderDetails? = this.paymentDetails.order?.let { order ->

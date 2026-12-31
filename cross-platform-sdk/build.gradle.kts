@@ -153,6 +153,8 @@ kotlin {
 
                 implementation("androidx.activity:activity-compose:1.13.0")
                 implementation("com.nimbusds:nimbus-jose-jwt:9.37.3")
+                // Reads the PIX code out of its QR. Stay on 3.3.x: 3.4+ needs Android 7 (API 24), minSdk is 23
+                implementation("com.google.zxing:core:3.3.3")
             }
         }
         val iosMain by creating {

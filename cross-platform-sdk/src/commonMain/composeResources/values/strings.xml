@@ -271,4 +271,12 @@
     <string name="something_went_wrong">Something went wrong. Please try again.</string>
     <string name="apple_pay_unavailable_header">Apple Pay unavailable</string>
     <string name="apple_pay_unavailable_desc">Apple Pay could not be opened. Please choose another payment method.</string>
+    <string name="pix_title">PIX</string>
+    <string name="pix_cpf_label">Enter CPF number</string>
+    <string name="pix_change_cpf_cta">Change CPF number</string>
+    <string name="pix_scan_info">Scan the QR using any PIX supported app</string>
+    <string name="pix_copy_paste_title">PIX Copia e Cola</string>
+    <string name="pix_copy_paste_info">Copy this code and paste it in your bank app to pay</string>
+    <string name="pix_copy_code_cta">Copy code</string>
+    <string name="pix_code_copied_info">Code copied</string>
 </resources>

@@ -175,6 +175,12 @@ internal object UserDataHandler {
         _userDataFlow.value = userData
     }
 
+    /** Set only while a PIX request is being made. */
+    fun setCpfNumber(cpfNumber: String?) {
+        userData = userData.copy(cpfNumber = cpfNumber)
+        _userDataFlow.value = userData
+    }
+
     fun setUniqueRef(uniqueId: String){
         userData = userData.copy(
             uniqueId = uniqueId
