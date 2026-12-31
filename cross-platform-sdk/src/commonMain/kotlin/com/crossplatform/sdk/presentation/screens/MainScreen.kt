@@ -159,7 +159,7 @@ internal fun MainScreen(
     var affirmCheckout : AffirmExpressCheckoutConfig? = null
     var expressCheckoutPaymentRequest : ExpressCheckoutPaymentRequest? = null
     var applePayConfig : ApplePayExpressCheckoutConfig? = null
-    val payNowInstrumentRef = remember {
+    val additionalMethodsInstrumentRef = remember {
         mutableStateOf("")
     }
 
@@ -1090,8 +1090,8 @@ internal fun MainScreen(
                             val surchargeList = viewModel.resolveSurchargeList(surchargeMethod, surchargeNetwork)
                             viewModel.postWalletOrNetBakingRequest(instrumentValue, type, surchargeList)
                         },
-                        onNavigateToPayNow = {
-                            payNowInstrumentRef.value = it
+                        onNavigateToAdditionalMethods = {
+                            additionalMethodsInstrumentRef.value = it
                             viewModel.removeQRFromView()
                             viewModel.callUiAnalytics(
                                 event = AnalyticsEvents.PAYMENT_METHOD_SELECTED.value,

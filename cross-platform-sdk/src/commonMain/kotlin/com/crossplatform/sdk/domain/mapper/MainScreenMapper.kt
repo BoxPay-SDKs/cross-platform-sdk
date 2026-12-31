@@ -138,7 +138,7 @@ internal fun SessionDetails.toUiModel(): MainScreenModel {
                     else -> methodFlags.copy(isBNPLVisible = true)
                 }
             }
-            "Paynow" -> methodFlags.copy(
+            "Paynow", "PIX" -> methodFlags.copy(
                 additionalPaymentMethods = methodFlags.additionalPaymentMethods + MainScreenModel.AdditionalPaymentMethod(
                     title = method.typeTitle ?: "",
                     iconUrl = method.logoUrl ?: "",

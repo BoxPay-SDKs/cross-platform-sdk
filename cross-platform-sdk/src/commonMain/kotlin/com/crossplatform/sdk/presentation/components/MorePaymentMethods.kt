@@ -35,7 +35,7 @@ internal fun MorePaymentMethods(
     onNavigateToNetBanking: () -> Unit,
     onNavigateToEmi: () -> Unit,
     onNavigateToBNPL: () -> Unit,
-    onNavigateToPayNow : (instrumentType : String) -> Unit,
+    onNavigateToAdditionalMethods : (instrumentType : String) -> Unit,
     savedCardsList : List<SelectedPaymentMethod>,
     surchargeList : List<SurchargeModel>,
     currencySymbol : String,
@@ -196,19 +196,22 @@ internal fun MorePaymentMethods(
             )
             }
         }
-        methodFlags.additionalPaymentMethods.map { method ->
-            MorePaymentContainer(
-                title = method.title,
-                logoUrl = method.iconUrl,
-                onClick = {
-                    selectedBankId.value = ""
-                    selectedBnplId.value = ""
-                    selectedWalletId.value = ""
-                    setSelectedPaymentMethod("")
-                    onNavigateToPayNow(method.instrumentTypeValue)
-                },
-                currencySymbol = currencySymbol
-            )
+        methodFlags.additionalPaymentMethods.map { it ->
+            val method = it.instrumentTypeValue.substringBefore('/')
+            BlockedMethodWrapper(isBlocked = method in blockedMethods) {
+                MorePaymentContainer(
+                    title = it.title,
+                    logoUrl = it.iconUrl,
+                    onClick = {
+                        selectedBankId.value = ""
+                        selectedBnplId.value = ""
+                        selectedWalletId.value = ""
+                        setSelectedPaymentMethod(method)
+                        onNavigateToAdditionalMethods(it.instrumentTypeValue)
+                    },
+                    currencySymbol = currencySymbol
+                )
+            }
         }
     }
 }
