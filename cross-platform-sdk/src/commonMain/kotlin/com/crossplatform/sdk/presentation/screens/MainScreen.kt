@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -119,8 +120,7 @@ internal fun MainScreen(
     onProceedInstantOfferScreen : () -> Unit,
     selectedOfferCode: String,
     onSetSelectedOfferCode : (String) -> Unit,
-    onProceedPayNowScreen : (String) -> Unit,
-    onSwipeToPayNotShown : () -> Unit = {}
+    onProceedPayNowScreen : (String) -> Unit
 ) {
     val screenState by viewModel.state.collectAsStateWithLifecycle()
     val blockedMethods by viewModel.blockedMethods.collectAsStateWithLifecycle()
@@ -288,7 +288,6 @@ internal fun MainScreen(
         is UiState.Error   -> {
             val message = (screenState as UiState.Error).message
             Text("Welcome to error screen $message")
-            LaunchedEffect(Unit) { onSwipeToPayNotShown() }
             LaunchedEffect(message) {
                 viewModel.callUiAnalytics(
                     event      = AnalyticsEvents.SDK_CRASH.value,
@@ -306,7 +305,6 @@ internal fun MainScreen(
                         transactionId = response.transactionId
                     )
                 }
-                LaunchedEffect(Unit) { onSwipeToPayNotShown() }
                 return
             }
 
@@ -319,7 +317,6 @@ internal fun MainScreen(
                         status = response.status
                     )
                 }
-                LaunchedEffect(Unit) { onSwipeToPayNotShown() }
                 return
             }
 
@@ -327,7 +324,6 @@ internal fun MainScreen(
                 LaunchedEffect(Unit) {
                     CheckoutDetailsHandler.setIsCheckoutMaxAttemptsReached()
                 }
-                LaunchedEffect(Unit) { onSwipeToPayNotShown() }
                 return
             }
 
@@ -356,13 +352,20 @@ internal fun MainScreen(
             val showSwipeToPay = !isMandatoryDataMissing &&
                     viewModel.recommendedList.value.isNotEmpty()
 
+            var isSwipeToPayChecked by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 if(showSwipeToPay && !viewModel.isSwipeToPayVisible.value && !showQROnLoad.value) {
                     viewModel.isSwipeToPayVisible.value = true
                     onShowSwipeToPay()
-                } else if (!viewModel.isSwipeToPayVisible.value) {
-                    onSwipeToPayNotShown()
                 }
+                isSwipeToPayChecked = true
+            }
+            // Keeps the loader up until the sheet is offered, so the checkout never flashes before it
+            if (LocalTranslucentHost.current && !isSwipeToPayChecked && showSwipeToPay &&
+                !viewModel.isSwipeToPayVisible.value && !showQROnLoad.value
+            ) {
+                ShimmerView(modifier = Modifier.fillMaxSize())
+                return
             }
             val showAddressComponent =
                 shopperFlow.value.isShippingAddressEnabled ||

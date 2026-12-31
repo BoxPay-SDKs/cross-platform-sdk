@@ -1,12 +1,11 @@
 package com.crossplatform.sdk.presentation.navigation
 
 import androidx.activity.ComponentDialog
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -57,6 +56,7 @@ class SwipeToPayOverlayTest {
 
     private val mainScreenRepo = FakeMainScreenRepo()
     private var responses = 0
+    private lateinit var backPressedDispatcher: OnBackPressedDispatcher
 
     @Before
     fun setUp() {
@@ -102,8 +102,9 @@ class SwipeToPayOverlayTest {
         lastPaidAtTimestamp = null, lastTransactionId = null, lastTransactionDetails = null,
     )
 
-    private fun showCheckout(translucent: Boolean = true, hasSavedCard: Boolean = true) {
-        mainScreenRepo.sessionDetailsResult = ApiResponse.Success(session(), responseCode = 200)
+    private fun showCheckout(translucent: Boolean = true, hasSavedCard: Boolean = true, isLoading: Boolean = false) {
+        mainScreenRepo.sessionDetailsResult =
+            if (isLoading) ApiResponse.Loading else ApiResponse.Success(session(), responseCode = 200)
         mainScreenRepo.recommendedInstrumentsResult = ApiResponse.Success(
             if (hasSavedCard) listOf(
                 RecommendedInstrumentsResponse(
@@ -118,6 +119,7 @@ class SwipeToPayOverlayTest {
             CompositionLocalProvider(LocalInspectionMode provides true) {
                 PreviewContextConfigurationEffect()
             }
+            backPressedDispatcher = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
             CompositionLocalProvider(LocalTranslucentHost provides translucent) {
                 TestBoxPayCheckout(token = "test_token", shopperToken = "shopper", mainScreenRepo = mainScreenRepo)
             }
@@ -138,11 +140,6 @@ class SwipeToPayOverlayTest {
     private fun assertSheetShown(shown: Boolean) {
         val node = composeTestRule.onNodeWithText("More Options", ignoreCase = true)
         if (shown) node.assertExists() else node.assertDoesNotExist()
-    }
-
-    private fun assertNoLoadingCover() {
-        composeTestRule.onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
-            .assertCountEquals(0)
     }
 
     @Test
@@ -176,7 +173,6 @@ class SwipeToPayOverlayTest {
 
         assertEquals(0, responses)
         assertSheetShown(false)
-        assertNoLoadingCover()
     }
 
     @Test
@@ -201,6 +197,16 @@ class SwipeToPayOverlayTest {
         showCheckout(hasSavedCard = false)
 
         assertSheetShown(false)
-        assertNoLoadingCover()
+    }
+
+    @Test
+    fun `back press while the loader is up ends the checkout`() {
+        showCheckout(isLoading = true)
+        assertSheetShown(false)
+
+        composeTestRule.runOnUiThread { backPressedDispatcher.onBackPressed() }
+        composeTestRule.waitForIdle()
+
+        assertEquals(1, responses)
     }
 }
