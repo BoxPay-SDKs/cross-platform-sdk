@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -94,6 +95,7 @@ import crossplatformsdk.cross_platform_sdk.generated.resources.resend_otp_info
 import crossplatformsdk.cross_platform_sdk.generated.resources.resend_otp_timer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.crossplatform.sdk.presentation.theme.LocalSDKColors
@@ -160,9 +162,46 @@ internal fun NativeOTPBottomSheet(
         else -> Res.drawable.ic_card
     }
 
+    // Held above the sheet content: the content is swapped for the loader while the
+    // OTP is checked, and anything remembered inside it would be lost.
+    val otpDigits = remember { mutableStateListOf(*Array(maxOtpField) { "" }) }
+    val focusRequesters = remember { List(maxOtpField) { FocusRequester() } }
+
+    var showOtpError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isOtpInvalid) {
+        if (isOtpInvalid) showOtpError = true
+    }
+
+    // expectedLength = maxOtpField: gates auto-read so a partial,
+    // still-in-progress autofill (e.g. 4 of 6 digits typed in so far
+    // by iOS) never gets accepted as the complete code. See
+    // OtpAutoReader.kt (iOS) for why that specifically matters there.
+    val otpAutoReader = rememberOtpAutoReader(expectedLength = maxOtpField, minLength = minOtpField) { code ->
+        code.take(maxOtpField).forEachIndexed { i, char ->
+            otpDigits[i] = char.toString()
+        }
+        showOtpError = false
+        // Not while a request is in flight, so the OTP is never submitted twice.
+        if (code.length >= minOtpField && !latestIsLoading) {
+            onClickProceed(code)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        otpAutoReader.start()
+        onDispose { otpAutoReader.stop() }
+    }
+
+    val scope = rememberCoroutineScope()
+
     ModalBottomSheet(
         onDismissRequest = {
-            // no operation
+            // Only the back button gets here (swipe and scrim are vetoed by the sheet
+            // state). Back has already hidden the sheet, so bring it back, otherwise
+            // its invisible window blocks the whole screen.
+            scope.launch { sheetState.show() }
+            if (!latestIsLoading) onClickCancel()
         },
         sheetState = sheetState
     ) {
@@ -233,34 +272,6 @@ internal fun NativeOTPBottomSheet(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // ---- OTP boxes ----
-                val otpDigits = remember { mutableStateListOf(*Array(maxOtpField) { "" }) }
-                val focusRequesters = remember { List(maxOtpField) { FocusRequester() } }
-
-                var showOtpError by remember { mutableStateOf(false) }
-
-                LaunchedEffect(isOtpInvalid) {
-                    if (isOtpInvalid) showOtpError = true
-                }
-
-                // expectedLength = maxOtpField: gates auto-read so a partial,
-                // still-in-progress autofill (e.g. 4 of 6 digits typed in so far
-                // by iOS) never gets accepted as the complete code. See
-                // OtpAutoReader.kt (iOS) for why that specifically matters there.
-                val otpAutoReader = rememberOtpAutoReader(expectedLength = maxOtpField, minLength = minOtpField) { code ->
-                    code.take(maxOtpField).forEachIndexed { i, char ->
-                        otpDigits[i] = char.toString()
-                    }
-                    showOtpError = false
-                    if (code.length >= minOtpField) {
-                        onClickProceed(code)
-                    }
-                }
-
-                DisposableEffect(Unit) {
-                    otpAutoReader.start()
-                    onDispose { otpAutoReader.stop() }
-                }
-
                 OtpBoxRow(
                     digits = otpDigits,
                     focusRequesters = focusRequesters,
@@ -339,6 +350,8 @@ internal fun NativeOTPBottomSheet(
                             cooldownSecondsLeft.value = RESEND_COOLDOWN_SECONDS
                             if (resendEnabled) {
                                 otpAutoReader.start() // re-arm SMS listener for the new OTP
+                                otpDigits.indices.forEach { otpDigits[it] = "" }
+                                showOtpError = false
                                 onClickResend()
                             }
                         },
