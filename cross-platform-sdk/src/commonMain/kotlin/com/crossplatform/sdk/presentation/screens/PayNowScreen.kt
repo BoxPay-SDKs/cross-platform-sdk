@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
 import com.crossplatform.sdk.domain.model.PayNowUiState
+import com.crossplatform.sdk.presentation.components.CopyQrText
 import com.crossplatform.sdk.presentation.BackHandler
 import com.crossplatform.sdk.presentation.base64ToImageBitmap
 import com.crossplatform.sdk.presentation.components.Footer
@@ -170,7 +171,8 @@ internal fun PayNowScreen(
                             viewModel.markExpired()
                         },
                         isDownloadingQR = isDownloadingQr,
-                        qrImage = state.qrImage
+                        qrImage = state.qrImage,
+                        qrText = state.qrText
                     )
                 }
 
@@ -257,7 +259,8 @@ private fun PayNowReadyState(
     onDownloadQr: () -> Unit,
     isDownloadingQR : Boolean,
     onExpired: () -> Unit,
-    qrImage : String
+    qrImage : String,
+    qrText : String?
 ) {
 
     val expiresAtMillis = remember(expirySec) {
@@ -298,6 +301,16 @@ private fun PayNowReadyState(
                         .size(250.dp)
                 )
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
+        if (qrText != null) {
+            CopyQrText(
+                qrText = qrText,
+                buttonColor = buttonColor,
+                borderRadius = borderRadius
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
         }

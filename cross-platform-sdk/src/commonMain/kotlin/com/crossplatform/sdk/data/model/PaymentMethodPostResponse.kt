@@ -32,6 +32,7 @@ internal data class PaymentActions(
     @SerialName("type") val type: String? = null,
     @SerialName("htmlPageString") val htmlPageString: String? = null,
     @SerialName("content") val content: String? = null,
+    @SerialName("qrText") val qrText: String? = null,
     @SerialName("token") val token : String? = null,
     @SerialName("expirySec") val expirySec : Int? = null,
     @SerialName("minLength") val minLength : Int? = null,

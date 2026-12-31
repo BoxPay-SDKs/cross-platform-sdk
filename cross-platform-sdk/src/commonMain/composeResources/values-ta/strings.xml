@@ -262,4 +262,6 @@
     <string name="apple_pay_unavailable_desc">Apple Pay-ஐத் திறக்க முடியவில்லை. வேறு கட்டண முறையைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="upi_unavailable_info">இந்தச் சாதனத்தில் UPI கட்டண விருப்பம் எதுவும் இல்லை.</string>
     <string name="close_button_label">மூடு</string>
+    <string name="copy_code_cta">குறியீட்டை நகலெடு</string>
+    <string name="code_copied">குறியீடு நகலெடுக்கப்பட்டது</string>
 </resources>

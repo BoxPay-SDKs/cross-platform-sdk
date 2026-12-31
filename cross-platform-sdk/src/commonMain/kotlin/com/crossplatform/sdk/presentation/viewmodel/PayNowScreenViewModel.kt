@@ -66,6 +66,7 @@ internal class PayNowScreenViewModel(
                 token = "",
                 surcharge
             )
+            var qrText: String? = null
             handlePaymentResponse(
                 response = response,
                 onSetPaymentUrl = {
@@ -79,9 +80,10 @@ internal class PayNowScreenViewModel(
                 onNavigateToTimer = {
 //                    proceedToTimer.value = true
                 },
+                onQrText = { qrText = it },
                 onOpenQr = {content,expirySec ->
                     isQRFetching.value = false
-                    _qrState.value = PayNowUiState.Ready(content, expirySec)
+                    _qrState.value = PayNowUiState.Ready(content, expirySec, qrText)
                     startFetchStatusPolling()
                 },
                 onOpenUpiIntent = {_ ->

@@ -262,4 +262,6 @@
     <string name="apple_pay_unavailable_desc">Apple Pay tidak dapat dibuka. Silakan pilih metode pembayaran lain.</string>
     <string name="upi_unavailable_info">Tidak ada opsi pembayaran UPI yang tersedia di perangkat ini.</string>
     <string name="close_button_label">Tutup</string>
+    <string name="copy_code_cta">Salin kode</string>
+    <string name="code_copied">Kode disalin</string>
 </resources>

@@ -31,6 +31,7 @@ internal suspend fun handlePaymentResponse(
     onSetPaymentHtml: ((String) -> Unit)? = null,
     onNavigateToTimer: (() -> Unit)? = null,
     onOpenQr: ((String, Int) -> Unit)? = null,
+    onQrText: ((String) -> Unit)? = null,
     onOpenUpiIntent: ((String) -> Unit)? = null,
     errorMessage : String,
     setIsBoxPayAnimationVisible : (Boolean) -> Unit,
@@ -89,6 +90,7 @@ internal suspend fun handlePaymentResponse(
                         onSetPaymentHtml = onSetPaymentHtml,
                         onNavigateToTimer = onNavigateToTimer,
                         onOpenQr = onOpenQr,
+                        onQrText = onQrText,
                         onOpenUpiIntent = onOpenUpiIntent,
                         setIsBoxPayAnimationVisible = setIsBoxPayAnimationVisible
                     )
@@ -214,6 +216,7 @@ private fun handleActions(
     onSetPaymentHtml: ((String) -> Unit)?,
     onNavigateToTimer: (() -> Unit)?,
     onOpenQr: ((String, Int) -> Unit)?,
+    onQrText: ((String) -> Unit)?,
     onOpenUpiIntent: ((String) -> Unit)?,
     setIsBoxPayAnimationVisible: (Boolean) -> Unit
 ) {
@@ -298,6 +301,8 @@ private fun handleActions(
 
         // ── QR CODE ─────────────────────────────────────────────────────────
         "qrCode" -> {
+            // Delivered before the QR, so the screen has both when it opens
+            primaryAction.qrText?.takeIf { it.isNotBlank() }?.let { onQrText?.invoke(it) }
             onOpenQr?.invoke(
                 primaryAction.content ?: "",
                 primaryAction.expirySec ?: 0

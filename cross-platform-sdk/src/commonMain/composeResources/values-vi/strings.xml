@@ -262,4 +262,6 @@
     <string name="apple_pay_unavailable_desc">Không thể mở Apple Pay. Vui lòng chọn phương thức thanh toán khác.</string>
     <string name="upi_unavailable_info">Không có tùy chọn thanh toán UPI nào trên thiết bị này.</string>
     <string name="close_button_label">Đóng</string>
+    <string name="copy_code_cta">Sao chép mã</string>
+    <string name="code_copied">Đã sao chép mã</string>
 </resources>

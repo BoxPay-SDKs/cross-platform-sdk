@@ -271,4 +271,6 @@
     <string name="something_went_wrong">Something went wrong. Please try again.</string>
     <string name="apple_pay_unavailable_header">Apple Pay unavailable</string>
     <string name="apple_pay_unavailable_desc">Apple Pay could not be opened. Please choose another payment method.</string>
+    <string name="copy_code_cta">Copy code</string>
+    <string name="code_copied">Code copied</string>
 </resources>
