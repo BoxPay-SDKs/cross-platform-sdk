@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.core.bundle.Bundle
 import com.crossplatform.sdk.BoxPayCommonCheckout
@@ -18,6 +19,7 @@ import com.crossplatform.sdk.payments.AffirmSDK
 import com.crossplatform.sdk.payments.AffirmSupport
 import com.crossplatform.sdk.payments.RevolutPaySDK
 import com.crossplatform.sdk.payments.RevolutPaySupport
+import com.crossplatform.sdk.presentation.LocalTranslucentHost
 import com.crossplatform.sdk.presentation.components.LocaleManager
 import com.crossplatform.sdk.presentation.theme.BoxPayThemeMode
 
@@ -50,28 +52,30 @@ class BoxPayActivity : ComponentActivity() {
 
         CommonSDKDismissHandler.setCloseSDK { finish() }
         setContent {
-            val insets = WindowInsets.systemBars
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(insets)
-            ) {
-                BoxPayCommonCheckout(
-                    token = token,
-                    isTestEnv = env,
-                    shopperToken = shopperToken,
-                    isSuccessScreenVisible = isSuccessScreenVisible,
-                    isFailedScreenVisible = isFailedScreenVisible,
-                    showQROnLoad = showQROnLoad,
-                    ctaBorderRadius = ctaBorderRadius,
-                    isSICheckBoxChecked = isSICheckBoxChecked,
-                    isSICheckBoxEnabled = isSICheckBoxEnabled,
-                    focusedTextInputBorderColor = focusedTextInputBorderColor,
-                    unfocusedTextInputBorderColor = unfocusedTextInputBorderColor,
-                    fontFamily = fontFamily,
-                    localeManager = localeManager,
-                    themeMode = themeMode,
-                )
+            CompositionLocalProvider(LocalTranslucentHost provides true) {
+                val insets = WindowInsets.systemBars
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .windowInsetsPadding(insets)
+                ) {
+                    BoxPayCommonCheckout(
+                        token = token,
+                        isTestEnv = env,
+                        shopperToken = shopperToken,
+                        isSuccessScreenVisible = isSuccessScreenVisible,
+                        isFailedScreenVisible = isFailedScreenVisible,
+                        showQROnLoad = showQROnLoad,
+                        ctaBorderRadius = ctaBorderRadius,
+                        isSICheckBoxChecked = isSICheckBoxChecked,
+                        isSICheckBoxEnabled = isSICheckBoxEnabled,
+                        focusedTextInputBorderColor = focusedTextInputBorderColor,
+                        unfocusedTextInputBorderColor = unfocusedTextInputBorderColor,
+                        fontFamily = fontFamily,
+                        localeManager = localeManager,
+                        themeMode = themeMode,
+                    )
+                }
             }
         }
     }

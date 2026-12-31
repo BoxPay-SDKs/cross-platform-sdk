@@ -1,5 +1,10 @@
 package com.crossplatform.sdk.presentation.navigation
 
+import com.crossplatform.sdk.presentation.LocalTranslucentHost
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.crossplatform.sdk.presentation.methodSurchargeFee
 import com.crossplatform.sdk.presentation.isTabletDevice
 import com.crossplatform.sdk.presentation.payableAmount
@@ -118,7 +123,11 @@ internal fun AppNavHost(
 
     val navController = rememberNavController()
     val viewModel: MainScreenViewModel = koinViewModel()
-    var showSwipeToPay by remember { mutableStateOf(false) }
+    var showSwipeToPay by rememberSaveable { mutableStateOf(false) }
+    val translucentHost = LocalTranslucentHost.current
+    var isCheckoutRevealed by rememberSaveable { mutableStateOf(false) }
+    // Once Swipe to Pay is offered, only it and the merchant app are seen until the checkout is asked for
+    val isCheckoutHidden = translucentHost && viewModel.isSwipeToPayVisible.value && !isCheckoutRevealed
 
 
     // Track current route to set the correct screen title
@@ -185,6 +194,12 @@ internal fun AppNavHost(
         CommonSDKDismissHandler.notifyToCloseSDK()
     }
 
+    fun dismissSwipeToPay() {
+        showSwipeToPay = false
+        // Closing the sheet over the merchant app leaves the checkout altogether
+        if (isCheckoutHidden) callSDKPaymentResponse()
+    }
+
     val baseRoute = currentRoute?.substringBefore("/{")
 
     val routeTitle = when (baseRoute) {
@@ -212,7 +227,23 @@ internal fun AppNavHost(
         mutableStateOf("")
     }
 
-    Column (modifier = Modifier.fillMaxSize().background(LocalSDKColors.current.background)) {
+    val backgroundColor = LocalSDKColors.current.background
+    Column (
+        modifier = Modifier
+            .fillMaxSize()
+            .alpha(if (isCheckoutHidden) 0f else 1f)
+            // A translucent window has nothing behind the system bars, so paint past the insets
+            .drawBehind {
+                if (translucentHost && !isCheckoutHidden) {
+                    drawRect(
+                        color = backgroundColor,
+                        topLeft = Offset(-size.width, -size.height),
+                        size = size * 3f
+                    )
+                }
+            }
+            .background(backgroundColor)
+    ) {
         BackHandler {
             callSDKPaymentResponse()
         }
@@ -486,7 +517,7 @@ internal fun AppNavHost(
     LaunchedEffect(showSwipeToPay) {
         viewModel.isSwipeToPaySheetOpen.value = showSwipeToPay
     }
-    if(showSwipeToPay) {
+    if(showSwipeToPay && viewModel.recommendedList.value.isNotEmpty()) {
         val firstInstrument = viewModel.recommendedList.value[0]
         // Swipe to Pay shows the surcharge of its own instrument, not of whatever is open behind it
         val isUpiInstrument = firstInstrument.type.equals("upi", true)
@@ -509,8 +540,10 @@ internal fun AppNavHost(
         }
         ModalBottomSheet(
             onDismissRequest = {
-                showSwipeToPay = false
+                dismissSwipeToPay()
             },
+            // One back press or outside tap closes it, with no half-height step
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             dragHandle       = null,
             containerColor   = LocalSDKColors.current.surface,
             shape            = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
@@ -534,14 +567,16 @@ internal fun AppNavHost(
                         isEmailEditable ||
                         isPhoneEditable,
                 onClose = {
-                    showSwipeToPay = false
+                    dismissSwipeToPay()
                 },
                 onClickMoreOptions = {
                     // Replace swipe screen with full MainScreen in the same sheet
                     showSwipeToPay = false
+                    isCheckoutRevealed = true
                 },
                 onSwipeComplete = {
                     showSwipeToPay = false
+                    isCheckoutRevealed = true
                     // Leave checkout showing the same instrument and amount that was swiped
                     viewModel.openSection.value = "recommended"
                     viewModel.selectedRecommendedInstrumentId.value = firstInstrument.id
@@ -564,6 +599,7 @@ internal fun AppNavHost(
                 },
                 onClickChangeAddress = {
                     showSwipeToPay = false
+                    isCheckoutRevealed = true
                     // Saved addresses are only offered when Checkout Settings asks for an address
                     val hasShopperToken = !CheckoutDetailsHandler.checkoutDetails.shopperToken.isNullOrBlank()
                     navController.navigate(

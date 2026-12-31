@@ -93,7 +93,7 @@
     <application>
         <activity
             android:name="com.crossplatform.BoxPayActivity"
-            android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+            android:theme="@style/Theme.BoxPay.Checkout"
             android:windowSoftInputMode="adjustResize"
             android:exported="false" />
         <meta-data
