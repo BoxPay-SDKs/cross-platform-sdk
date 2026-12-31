@@ -22,6 +22,7 @@ import crossplatformsdk.cross_platform_sdk.generated.resources.ic_bnpl
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_card
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_emi
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_netbanking
+import crossplatformsdk.cross_platform_sdk.generated.resources.ic_qr
 import crossplatformsdk.cross_platform_sdk.generated.resources.ic_wallet
 import crossplatformsdk.cross_platform_sdk.generated.resources.net_banking_title
 import crossplatformsdk.cross_platform_sdk.generated.resources.wallet_title
@@ -35,7 +36,7 @@ internal fun MorePaymentMethods(
     onNavigateToNetBanking: () -> Unit,
     onNavigateToEmi: () -> Unit,
     onNavigateToBNPL: () -> Unit,
-    onNavigateToPayNow : (instrumentType : String) -> Unit,
+    onNavigateToAdditionalMethods : (instrumentType : String) -> Unit,
     savedCardsList : List<SelectedPaymentMethod>,
     surchargeList : List<SurchargeModel>,
     currencySymbol : String,
@@ -196,19 +197,26 @@ internal fun MorePaymentMethods(
             )
             }
         }
-        methodFlags.additionalPaymentMethods.map { method ->
-            MorePaymentContainer(
-                title = method.title,
-                logoUrl = method.iconUrl,
-                onClick = {
-                    selectedBankId.value = ""
-                    selectedBnplId.value = ""
-                    selectedWalletId.value = ""
-                    setSelectedPaymentMethod("")
-                    onNavigateToPayNow(method.instrumentTypeValue)
-                },
-                currencySymbol = currencySymbol
-            )
+        methodFlags.additionalPaymentMethods.map {
+            val method = it.instrumentTypeValue.substringBefore('/')
+            val isBlocked = method in blockedMethods
+            BlockedMethodWrapper(isBlocked = isBlocked) {
+                MorePaymentContainer(
+                    title = it.title,
+                    isBlocked = isBlocked,
+                    image = Res.drawable.ic_qr,  // only drawn when there is no logo
+                    logoUrl = it.iconUrl,
+                    onClick = {
+                        selectedBankId.value = ""
+                        selectedBnplId.value = ""
+                        selectedWalletId.value = ""
+                        setSelectedPaymentMethod(method)
+                        onNavigateToAdditionalMethods(it.instrumentTypeValue)
+                    },
+                    currencySymbol = currencySymbol,
+                    surchargeFee = surchargeList.find { fee -> fee.applicableOn.equals(method, ignoreCase = true) }?.amount
+                )
+            }
         }
     }
 }

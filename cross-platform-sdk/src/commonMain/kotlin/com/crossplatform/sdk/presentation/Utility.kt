@@ -61,6 +61,7 @@ internal fun getShopperDetails(): ShopperRequest {
         uniqueReference = userData.uniqueId,
         dateOfBirth = userData.dob,
         panNumber = userData.pan,
+        cpfNumber = userData.cpfNumber,
         deliveryAddress = if (isDeliveryAddressEmpty(deliveryAddress)) null else deliveryAddress,
         customFields = customFields
     )
@@ -347,7 +348,26 @@ internal fun List<SelectedPaymentMethod>.withoutBrands(brands: Set<String>): Lis
 
 internal fun surchargeApplicableOn(method: String): Set<String> {
     val m = method.lowercase().trim()
-    return if (m == "googlepay" || m == "applepay") setOf(m, "wallet") else setOf(m)
+    return when (m) {
+        "googlepay", "applepay" -> setOf(m, "wallet")
+        "paynow", "paynowqr" -> setOf("paynow", "paynowqr")
+        else -> setOf(m)
+    }
+}
+
+/**
+ * The surcharges for PayNow or PIX. Theirs can carry a network and there is only one way to pay
+ * each, so the network is not compared. Ones for every method count only without a network.
+ */
+internal fun qrMethodSurcharges(
+    surcharges: List<SurchargeModel>,
+    method: String
+): List<SurchargeModel> {
+    val methods = surchargeApplicableOn(method)
+    return surcharges.filter {
+        val applicable = it.applicableOn.lowercase().trim()
+        if (applicable.isEmpty()) it.network.isBlank() else applicable in methods
+    }
 }
 
 /** [total] without the surcharges added for paying by [method]. */

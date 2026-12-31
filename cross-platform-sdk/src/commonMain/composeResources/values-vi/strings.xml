@@ -262,4 +262,12 @@
     <string name="apple_pay_unavailable_desc">Không thể mở Apple Pay. Vui lòng chọn phương thức thanh toán khác.</string>
     <string name="upi_unavailable_info">Không có tùy chọn thanh toán UPI nào trên thiết bị này.</string>
     <string name="close_button_label">Đóng</string>
+    <string name="pix_title">PIX</string>
+    <string name="pix_cpf_label">Nhập số CPF</string>
+    <string name="pix_change_cpf_cta">Đổi số CPF</string>
+    <string name="pix_scan_info">Quét mã QR bằng ứng dụng hỗ trợ PIX</string>
+    <string name="pix_copy_paste_title">PIX Copia e Cola</string>
+    <string name="pix_copy_paste_info">Sao chép mã này và dán vào ứng dụng ngân hàng của bạn để thanh toán</string>
+    <string name="pix_copy_code_cta">Sao chép mã</string>
+    <string name="pix_code_copied_info">Đã sao chép mã</string>
 </resources>

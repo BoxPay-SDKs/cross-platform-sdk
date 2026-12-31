@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,8 @@ import com.crossplatform.sdk.data.model.AnalyticsEvents
 import com.crossplatform.sdk.domain.model.MainScreenModel
 import com.crossplatform.sdk.domain.model.PaymentMethodTab
 import com.crossplatform.sdk.domain.model.SelectedPaymentMethod
+import com.crossplatform.sdk.domain.model.additionalMethodFor
+import com.crossplatform.sdk.domain.model.isPixInstrument
 import com.crossplatform.sdk.presentation.UiState
 import com.crossplatform.sdk.presentation.getDeviceDetails
 import com.crossplatform.sdk.presentation.getInstalledUpiApps
@@ -67,11 +70,14 @@ import com.crossplatform.sdk.presentation.components.BankComponent
 import com.crossplatform.sdk.presentation.components.CardComponent
 import com.crossplatform.sdk.presentation.components.EditCardNickNameContent
 import com.crossplatform.sdk.presentation.components.Footer
+import com.crossplatform.sdk.presentation.components.PayButton
+import com.crossplatform.sdk.presentation.components.PixComponent
 import com.crossplatform.sdk.presentation.components.SavedCardComponent
 import com.crossplatform.sdk.presentation.components.ShimmerView
 import com.crossplatform.sdk.presentation.components.UPIComponent
 import com.crossplatform.sdk.presentation.theme.LocalSDKColors
 import com.crossplatform.sdk.presentation.theme.LocalSDKFonts
+import com.crossplatform.sdk.presentation.toComposeColor
 import com.crossplatform.sdk.presentation.withoutBrands
 import com.crossplatform.sdk.presentation.viewmodel.BoxPayElementsViewModel
 import crossplatformsdk.cross_platform_sdk.generated.resources.Res
@@ -79,6 +85,7 @@ import crossplatformsdk.cross_platform_sdk.generated.resources.upi_unavailable_i
 import crossplatformsdk.cross_platform_sdk.generated.resources.confirm_to_delete_card_header
 import crossplatformsdk.cross_platform_sdk.generated.resources.method_not_enabled_for_token
 import crossplatformsdk.cross_platform_sdk.generated.resources.no_cta
+import crossplatformsdk.cross_platform_sdk.generated.resources.pay_cta
 import crossplatformsdk.cross_platform_sdk.generated.resources.yes_cta
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -284,6 +291,15 @@ internal fun ElementsContent(
                     PaymentMethodTab.APPLEPAY,
                     PaymentMethodTab.REVOLUTPAY,
                     PaymentMethodTab.AFFIRM -> Unit
+
+                    PaymentMethodTab.PAYNOW, PaymentMethodTab.PIX -> upiMethodFlags.additionalMethodFor(method)?.let { additional ->
+                        AdditionalMethodTab(
+                            viewModel                    = viewModel,
+                            instrumentType               = additional.instrumentTypeValue,
+                            uiConfig                     = uiConfig,
+                            isBoxPayProceedButtonVisible = isBoxPayProceedButtonVisible,
+                        )
+                    }
                 }
             }
         }
@@ -926,6 +942,81 @@ private fun EmiTab() {
         isAutoNavigationEnabled = false,
         onExitCheckout = {}
     )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Additional methods Tab (PayNow, PIX, ...)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** PIX shows its CPF form; PayNow waits for the pay button, so opening a tab starts no payment. */
+@Composable
+private fun AdditionalMethodTab(
+    viewModel                    : BoxPayElementsViewModel,
+    instrumentType               : String,
+    uiConfig                     : ElementsUiConfig,
+    isBoxPayProceedButtonVisible : Boolean,
+) {
+    LaunchedEffect(instrumentType) {
+        viewModel.setPaySelection(BoxPayElementsViewModel.PaySelection.Additional(instrumentType))
+    }
+    val qrImage = viewModel.qrImage.value
+    val expirySec = viewModel.qrTimer.value.toLong()
+    val onPay = { viewModel.postAdditionalRequest(instrumentType) }
+
+    Column {
+        if (isPixInstrument(instrumentType)) {
+            PixComponent(
+                cpf                  = viewModel.cpf.value,
+                onCpfChange          = { viewModel.cpf.value = it },
+                qrImage              = qrImage,
+                expirySec            = expirySec,
+                copyCode             = viewModel.copyCode.value,
+                isExpired            = viewModel.isQrExpired.value,
+                onPay                = onPay,
+                onChangeCpf          = { viewModel.removeQRFromView() },
+                onExpired            = { viewModel.onQrExpired() },
+                amount               = uiConfig.amount,
+                currencySymbol       = uiConfig.currencySymbol,
+                buttonColor          = uiConfig.buttonColor,
+                buttonTextColor      = uiConfig.buttonTextColor,
+                ctaBorderRadius      = uiConfig.ctaBorderRadius,
+                focusedBorderColor   = uiConfig.focusedBorderColor,
+                unfocusedBorderColor = uiConfig.unfocusedBorderColor,
+                isPayButtonVisible   = isBoxPayProceedButtonVisible,
+            )
+        } else if (qrImage.isNotEmpty()) {
+            PayNowQr(
+                qrImage      = qrImage,
+                expirySec    = expirySec,
+                buttonColor  = uiConfig.buttonColor,
+                borderRadius = uiConfig.ctaBorderRadius,
+                onExpired    = { viewModel.onQrExpired() },
+                modifier     = Modifier,
+            )
+        } else if (viewModel.isQrExpired.value) {
+            PayNowExpiredState(
+                buttonColor     = uiConfig.buttonColor,
+                buttonTextColor = uiConfig.buttonTextColor,
+                borderRadius    = uiConfig.ctaBorderRadius,
+                onGetNewQr      = onPay,
+                modifier        = Modifier,
+            )
+        } else if (isBoxPayProceedButtonVisible) {
+            PayButton(
+                text            = stringResource(Res.string.pay_cta),
+                modifier        = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(uiConfig.ctaBorderRadius.dp))
+                    .background(uiConfig.buttonColor.toComposeColor())
+                    .clickable { onPay() },
+                amount          = uiConfig.amount,
+                currencySymbol  = uiConfig.currencySymbol,
+                isValid         = true,
+                buttonTextColor = uiConfig.buttonTextColor,
+            )
+        }
+        Footer()
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

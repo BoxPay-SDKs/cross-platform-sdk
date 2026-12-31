@@ -15,6 +15,10 @@ import com.crossplatform.sdk.data.model.SDKPaymentResponse
 import com.crossplatform.sdk.domain.mapper.toUiModel
 import com.crossplatform.sdk.domain.model.PaymentMethodTab
 import com.crossplatform.sdk.domain.model.AppLifecycleState
+import com.crossplatform.sdk.domain.model.CPF_LENGTH
+import com.crossplatform.sdk.domain.model.formatCpf
+import com.crossplatform.sdk.domain.model.isPixInstrument
+import com.crossplatform.sdk.presentation.decodeQrCode
 import com.crossplatform.sdk.domain.model.CardEncryption
 import com.crossplatform.sdk.domain.model.CountryDetailsModel
 import com.crossplatform.sdk.domain.model.MainScreenModel
@@ -162,6 +166,31 @@ internal class BoxPayElementsViewModel (
     }
 
     val isQRLoaded = mutableStateOf(false)
+
+    // ── PayNow and PIX tabs; the QR itself is qrImage / qrTimer ──
+    val cpf = mutableStateOf("")
+    val copyCode = mutableStateOf<String?>(null)
+    val isQrExpired = mutableStateOf(false)
+
+    // PIX stops polling while the app is in background
+    private var isPollingPix = false
+    private var isInBackground = false
+    private val pixLifecycleObserver = AppLifecycleObserver { state ->
+        when (state) {
+            AppLifecycleState.Foreground -> {
+                isInBackground = false
+                if (isPollingPix && fetchStatusJob == null) startFetchStatusPolling("")
+            }
+            AppLifecycleState.Background -> {
+                isInBackground = true
+                if (isPollingPix) {
+                    fetchStatusJob?.cancel()
+                    fetchStatusJob = null
+                }
+            }
+            AppLifecycleState.Inactive -> Unit
+        }
+    }
 
     // ── Express checkout ──
     /** Express methods that have no usable button, so their tabs can be hidden. */
@@ -338,6 +367,7 @@ internal class BoxPayElementsViewModel (
 
     private fun stopBackgroundWork() {
         lifecycleObserver.stop()
+        pixLifecycleObserver.stop()
         stopFetchStatusPolling()
         countdownJob?.cancel()
         countdownJob = null
@@ -415,6 +445,9 @@ internal class BoxPayElementsViewModel (
         qrImage.value = ""
         qrTimer.value = 0
         isQRLoaded.value = false
+        cpf.value = ""
+        copyCode.value = null
+        isQrExpired.value = false
     }
 
     private fun resetWebViewData() {
@@ -642,6 +675,7 @@ internal class BoxPayElementsViewModel (
     }
 
     fun stopFetchStatusPolling() {
+        isPollingPix = false
         fetchStatusJob?.cancel()
         fetchStatusJob = null
     }
@@ -804,6 +838,70 @@ internal class BoxPayElementsViewModel (
         stopFetchStatusPolling()
         qrTimer.value = 0
         qrImage.value = ""
+        copyCode.value = null
+        isQrExpired.value = false
+    }
+
+    fun postAdditionalRequest(instrumentType: String) {
+        viewModelScope.launch {
+            removeQRFromView()
+            isBoxPayAnimationLoading.value = true
+            callUiAnalytics(
+                event = AnalyticsEvents.PAYMENT_INITIATED.value,
+                screenName = "BoxPayElementsViewModel",
+                message = "Payment initiated through $instrumentType and function is postAdditionalRequest"
+            )
+            val isPix = isPixInstrument(instrumentType)
+            if (isPix) UserDataHandler.setCpfNumber(formatCpf(cpf.value))
+            val response = otherPaymentMethodRepo.initiatePayment(instrumentType, "", "", null)
+            if (isPix) UserDataHandler.setCpfNumber(null)
+            handlePaymentResponse(
+                response = response,
+                onSetPaymentUrl = {
+                    url.value = it
+                    setWebViewScreen(true)
+                },
+                onSetPaymentHtml = {
+                    htmlString.value = it
+                    setWebViewScreen(true)
+                },
+                onNavigateToTimer = {
+                    // no operation
+                },
+                onOpenQr = { image, expiry ->
+                    qrImage.value = image
+                    qrTimer.value = expiry
+                    isBoxPayAnimationLoading.value = false
+                    if (isPix) {
+                        isPollingPix = true
+                        pixLifecycleObserver.start()
+                        // The answer can arrive after the app has left; polling then waits
+                        if (!isInBackground) startFetchStatusPolling("")
+                        viewModelScope.launch { copyCode.value = decodeQrCode(image) }
+                    } else {
+                        startFetchStatusPolling("")
+                    }
+                },
+                onOpenUpiIntent = {
+                    // no operation
+                },
+                errorMessage = CheckoutDetailsHandler.checkoutDetails.errorMessage,
+                setIsBoxPayAnimationVisible = {
+                    isBoxPayAnimationLoading.value = it
+                },
+                notifyComponentsHandler = {
+                    deliverPaymentResult()
+                }
+            )
+        }
+    }
+
+    /** Polling carries on, to catch a payment made just before the QR ran out. */
+    fun onQrExpired() {
+        qrImage.value = ""
+        copyCode.value = null
+        isQrExpired.value = true
+        onUpiWindowEnded()
     }
 
     fun onWebViewDismissed() {
@@ -1338,13 +1436,14 @@ internal class BoxPayElementsViewModel (
         data class Instrument(val value: String, val type: String) : PaySelection  // bank/wallet/bnpl
         data class SavedUpi(val instrumentRef: String, val vpa: String) : PaySelection
         data class SavedCard(val instrumentRef: String) : PaySelection
+        data class Additional(val instrumentType: String) : PaySelection // PayNow, PIX
     }
 
     private val _paySelection = MutableStateFlow<PaySelection>(PaySelection.None)
 
     /** Drives the merchant's button enabled-state. */
     val isPayable: StateFlow<Boolean> =
-        combine(_paySelection, cardValidFlow()) { selection, cardOk ->
+        combine(_paySelection, cardValidFlow(), snapshotFlow { cpf.value to qrImage.value }) { selection, cardOk, (cpfDigits, qr) ->
             when (selection) {
                 is PaySelection.None         -> false
                 is PaySelection.UpiCollect   -> selection.vpa.trim().isNotEmpty() && upiRegex.matches(selection.vpa)
@@ -1353,6 +1452,8 @@ internal class BoxPayElementsViewModel (
                 is PaySelection.Instrument   -> selection.value.isNotBlank()
                 is PaySelection.SavedUpi     -> selection.instrumentRef.isNotBlank()
                 is PaySelection.SavedCard    -> selection.instrumentRef.isNotBlank()
+                is PaySelection.Additional   -> qr.isEmpty() &&
+                        (!isPixInstrument(selection.instrumentType) || cpfDigits.length == CPF_LENGTH)
             }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
@@ -1388,6 +1489,7 @@ internal class BoxPayElementsViewModel (
                     instrumentRef = selection.instrumentRef,
                     isSICheckboxChecked = isSavedCardCheckBoxClicked.value
                 )
+            is PaySelection.Additional -> postAdditionalRequest(selection.instrumentType)
         }
     }
 

@@ -262,4 +262,12 @@
     <string name="apple_pay_unavailable_desc">无法打开 Apple Pay。请选择其他支付方式。</string>
     <string name="upi_unavailable_info">此设备上没有可用的 UPI 支付方式。</string>
     <string name="close_button_label">关闭</string>
+    <string name="pix_title">PIX</string>
+    <string name="pix_cpf_label">输入 CPF 号码</string>
+    <string name="pix_change_cpf_cta">更改 CPF 号码</string>
+    <string name="pix_scan_info">使用任何支持 PIX 的应用扫描二维码</string>
+    <string name="pix_copy_paste_title">PIX Copia e Cola</string>
+    <string name="pix_copy_paste_info">复制此代码并粘贴到您的银行应用中完成付款</string>
+    <string name="pix_copy_code_cta">复制代码</string>
+    <string name="pix_code_copied_info">代码已复制</string>
 </resources>

@@ -262,4 +262,12 @@
     <string name="apple_pay_unavailable_desc">Apple Pay를 열 수 없습니다. 다른 결제 수단을 선택해 주세요.</string>
     <string name="upi_unavailable_info">이 기기에서는 사용할 수 있는 UPI 결제 옵션이 없습니다.</string>
     <string name="close_button_label">닫기</string>
+    <string name="pix_title">PIX</string>
+    <string name="pix_cpf_label">CPF 번호 입력</string>
+    <string name="pix_change_cpf_cta">CPF 번호 변경</string>
+    <string name="pix_scan_info">PIX를 지원하는 앱으로 QR을 스캔하세요</string>
+    <string name="pix_copy_paste_title">PIX Copia e Cola</string>
+    <string name="pix_copy_paste_info">이 코드를 복사해 은행 앱에 붙여넣어 결제하세요</string>
+    <string name="pix_copy_code_cta">코드 복사</string>
+    <string name="pix_code_copied_info">코드가 복사됨</string>
 </resources>

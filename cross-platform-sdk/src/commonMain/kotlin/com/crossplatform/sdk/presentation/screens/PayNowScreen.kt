@@ -36,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.crossplatform.sdk.data.handler.CheckoutDetailsHandler
 import com.crossplatform.sdk.domain.model.PayNowUiState
+import com.crossplatform.sdk.presentation.qrMethodSurcharges
 import com.crossplatform.sdk.presentation.BackHandler
 import com.crossplatform.sdk.presentation.base64ToImageBitmap
 import com.crossplatform.sdk.presentation.components.Footer
@@ -89,7 +89,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
-import com.crossplatform.sdk.presentation.theme.LocalSDKColors
 
 @Composable
 internal fun PayNowScreen(
@@ -97,21 +96,23 @@ internal fun PayNowScreen(
     instrumentRef : String
 ) {
     val viewModel : PayNowScreenViewModel = koinViewModel()
-    val saver = rememberQrImageSaver()
-    val scope = rememberCoroutineScope()
     val boxPayAnimationVisible by viewModel.isQRFetching.collectAsStateWithLifecycle()
     val qrState by viewModel.qrState.collectAsStateWithLifecycle()
     val buttonTextColor = CheckoutDetailsHandler.buttonTextColorFlow.collectAsStateWithLifecycle()
     val buttonColor = CheckoutDetailsHandler.buttonColorFlow.collectAsStateWithLifecycle()
     val ctaBorderRadius = CheckoutDetailsHandler.ctaBorderRadiusFlow.collectAsStateWithLifecycle()
     var showCancelModal by remember { mutableStateOf(false) }
-    var isDownloadingQr by remember { mutableStateOf(false) }
-    var downloadDialogState by remember { mutableStateOf<DownloadDialogState?>(null) }
     val showWebView by viewModel.showWebview.collectAsStateWithLifecycle()
 
+    fun requestQr() {
+        val codes = qrMethodSurcharges(CheckoutDetailsHandler.surchargeDetailsFlow.value, "paynow")
+            .map { it.surchargeCode }
+            .ifEmpty { null }
+        viewModel.getPayNowQR(instrumentRef, codes)
+    }
+
     LaunchedEffect(Unit) {
-        val surchargeList = viewModel.resolveSurchargeList( "paynowqr","")
-        viewModel.getPayNowQR(instrumentRef, surchargeList)
+        requestQr()
     }
 
     DisposableEffect(Unit) {
@@ -148,29 +149,12 @@ internal fun PayNowScreen(
         ) {
             when (val state = qrState) {
                 is PayNowUiState.Ready -> {
-                    PayNowReadyState(
+                    PayNowQr(
+                        qrImage = state.qrImage,
                         expirySec = state.totalSeconds.toLong(),
                         buttonColor = buttonColor.value,
                         borderRadius = ctaBorderRadius.value,
-                        onDownloadQr = {
-                            if (isDownloadingQr) return@PayNowReadyState  // guard double-taps
-                            isDownloadingQr = true
-                            scope.launch {
-                                saver.saveBase64Image(state.qrImage, fileName = "paynow_qr")
-                                    .onSuccess {
-                                        downloadDialogState = DownloadDialogState.Success
-                                    }
-                                    .onFailure { _ ->
-                                        downloadDialogState = DownloadDialogState.Error
-                                    }
-                                isDownloadingQr = false
-                            }
-                        },
-                        onExpired = {
-                            viewModel.markExpired()
-                        },
-                        isDownloadingQR = isDownloadingQr,
-                        qrImage = state.qrImage
+                        onExpired = { viewModel.markExpired() }
                     )
                 }
 
@@ -179,10 +163,7 @@ internal fun PayNowScreen(
                         buttonColor = buttonColor.value,
                         buttonTextColor = buttonTextColor.value,
                         borderRadius = ctaBorderRadius.value,
-                        onGetNewQr = {
-                            val surchargeList = viewModel.resolveSurchargeList( "paynowqr","")
-                            viewModel.getPayNowQR(instrumentRef, surchargeList)
-                        }
+                        onGetNewQr = { requestQr() }
                     )
                 }
 
@@ -219,6 +200,48 @@ internal fun PayNowScreen(
             )
         }
     }
+}
+
+private val QrCardPadding = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)
+
+/** The QR with its timer, instructions and download. Shared by the full checkout and Elements. */
+@Composable
+internal fun PayNowQr(
+    qrImage: String,
+    expirySec: Long,
+    buttonColor: String,
+    borderRadius: Int,
+    onExpired: () -> Unit,
+    modifier: Modifier = QrCardPadding
+) {
+    val saver = rememberQrImageSaver()
+    val scope = rememberCoroutineScope()
+    var isDownloadingQr by remember { mutableStateOf(false) }
+    var downloadDialogState by remember { mutableStateOf<DownloadDialogState?>(null) }
+
+    PayNowReadyState(
+        expirySec = expirySec,
+        buttonColor = buttonColor,
+        borderRadius = borderRadius,
+        onDownloadQr = {
+            if (isDownloadingQr) return@PayNowReadyState  // guard double-taps
+            isDownloadingQr = true
+            scope.launch {
+                saver.saveBase64Image(qrImage, fileName = "paynow_qr")
+                    .onSuccess {
+                        downloadDialogState = DownloadDialogState.Success
+                    }
+                    .onFailure { _ ->
+                        downloadDialogState = DownloadDialogState.Error
+                    }
+                isDownloadingQr = false
+            }
+        },
+        onExpired = onExpired,
+        isDownloadingQR = isDownloadingQr,
+        qrImage = qrImage,
+        modifier = modifier
+    )
 
     downloadDialogState?.let { dialogState ->
         AlertDialog(
@@ -257,7 +280,8 @@ private fun PayNowReadyState(
     onDownloadQr: () -> Unit,
     isDownloadingQR : Boolean,
     onExpired: () -> Unit,
-    qrImage : String
+    qrImage : String,
+    modifier: Modifier
 ) {
 
     val expiresAtMillis = remember(expirySec) {
@@ -282,9 +306,8 @@ private fun PayNowReadyState(
         }
     }
 
-
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp).background(LocalSDKColors.current.background, RoundedCornerShape(12.dp)).padding(vertical = 16.dp),
+        modifier = modifier.fillMaxWidth().background(LocalSDKColors.current.background, RoundedCornerShape(12.dp)).padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
@@ -389,15 +412,16 @@ private fun PayNowReadyState(
 }
 
 @Composable
-private fun PayNowExpiredState(
+internal fun PayNowExpiredState(
     buttonColor: String,
     buttonTextColor: String,
     borderRadius: Int,
-    onGetNewQr: () -> Unit
+    onGetNewQr: () -> Unit,
+    modifier: Modifier = QrCardPadding
 ) {
 
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp).background(LocalSDKColors.current.background, RoundedCornerShape(12.dp)).padding(vertical = 16.dp),
+        modifier = modifier.fillMaxWidth().background(LocalSDKColors.current.background, RoundedCornerShape(12.dp)).padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 

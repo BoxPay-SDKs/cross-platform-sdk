@@ -14,6 +14,7 @@ internal data class UserDetails(
     @SerialName("dob") val dob: String? = null,
     @SerialName("pan") val pan: String? = null,
     @SerialName("uniqueId") val uniqueId: String,
+    @SerialName("cpfNumber") val cpfNumber: String? = null,
 
     // ─── Phone ───────────────────────────────────
     @SerialName("completePhoneNumber") val completePhoneNumber: String? = null,

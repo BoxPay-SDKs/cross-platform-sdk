@@ -65,6 +65,7 @@ internal data class ShopperRequest(
     @SerialName("deliveryAddress") val deliveryAddress: DeliveryAddress? = null,
     @SerialName("dateOfBirth") val dateOfBirth: String? = null,
     @SerialName("panNumber") val panNumber: String? = null,
+    @SerialName("cpfNumber") val cpfNumber: String? = null,  // PIX only, "000.000.000-00"
     @SerialName("customFields") val customFields : List<CustomFieldsRequest>
 )
 

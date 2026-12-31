@@ -61,7 +61,7 @@ class MorePaymentMethodsTest {
                     onProceedForward = { _, _, _ -> },
                     setSelectedPaymentMethod = {},
                     setSelectedPaymentNetwork = {},
-                    onNavigateToPayNow = {
+                    onNavigateToAdditionalMethods = {
 
                     }
                 )
@@ -104,7 +104,7 @@ class MorePaymentMethodsTest {
                     onProceedForward = { _, _, _ -> },
                     setSelectedPaymentMethod = {},
                     setSelectedPaymentNetwork = {},
-                    onNavigateToPayNow = {
+                    onNavigateToAdditionalMethods = {
 
                     }
                 )

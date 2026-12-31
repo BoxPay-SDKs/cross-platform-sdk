@@ -262,4 +262,12 @@
     <string name="apple_pay_unavailable_desc">Apple Pay tidak dapat dibuka. Silakan pilih metode pembayaran lain.</string>
     <string name="upi_unavailable_info">Tidak ada opsi pembayaran UPI yang tersedia di perangkat ini.</string>
     <string name="close_button_label">Tutup</string>
+    <string name="pix_title">PIX</string>
+    <string name="pix_cpf_label">Masukkan nomor CPF</string>
+    <string name="pix_change_cpf_cta">Ubah nomor CPF</string>
+    <string name="pix_scan_info">Pindai QR dengan aplikasi apa pun yang mendukung PIX</string>
+    <string name="pix_copy_paste_title">PIX Copia e Cola</string>
+    <string name="pix_copy_paste_info">Salin kode ini dan tempel di aplikasi bank Anda untuk membayar</string>
+    <string name="pix_copy_code_cta">Salin kode</string>
+    <string name="pix_code_copied_info">Kode disalin</string>
 </resources>

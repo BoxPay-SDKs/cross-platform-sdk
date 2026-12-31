@@ -2,6 +2,7 @@ package com.crossplatform.sdk.data.model
 
 
 import com.crossplatform.sdk.data.model.requestBody.ShopperRequest
+import com.crossplatform.sdk.domain.model.isPixInstrument
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -48,7 +49,10 @@ internal object MethodInstrumentDetailsSerializer : KSerializer<MethodInstrument
 
         val jsonObject = buildJsonObject {
             put("type", value.type)
-            put(value.paymentType, jsonEncoder.json.encodeToJsonElement(Details.serializer(), value.details))
+            // PIX takes no details, only the type
+            if (!isPixInstrument(value.type)) {
+                put(value.paymentType, jsonEncoder.json.encodeToJsonElement(Details.serializer(), value.details))
+            }
         }
 
         jsonEncoder.encodeJsonElement(jsonObject)
