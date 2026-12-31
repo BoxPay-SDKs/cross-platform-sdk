@@ -1102,7 +1102,7 @@ internal fun MainScreen(
                                 selectedMethod.value = "paynow"
                                 showUpdatedAmountBottomSheet.value = true
                             } else{
-                                onProceedPayNowScreen(payNowInstrumentRef.value)
+                                onProceedPayNowScreen(additionalMethodsInstrumentRef.value)
                             }
                         },
                         expandedMethod = openSection,
@@ -1389,7 +1389,7 @@ internal fun MainScreen(
                         viewModel.onClickRevolutPay(surchargeList)
                     }
                     "paynow" -> {
-                        onProceedPayNowScreen(payNowInstrumentRef.value)
+                        onProceedPayNowScreen(additionalMethodsInstrumentRef.value)
                     }
                     "affirm" -> {
                         val amountToRestore = payableAmount(
